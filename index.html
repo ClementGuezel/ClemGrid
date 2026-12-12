@@ -1,0 +1,1898 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}[hidden]{display:none!important}</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"></head><body><title>Grilles Logiques</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Une colonne type application : menu en tuiles, puis grille + outils */
+:root{--bg:#f4f5f8;--card:#fff;--fg:#1c2030;--mut:#646b80;--line:#1c2030;--thin:#1c203040;--bad:#c92a3c;--good:#24804a;--hint:#e5487f;
+--h:150;--s:26%;--l0:66%;--l1:74%;--l2:81%;--l3:87%;
+--innbg:#d9f2e2;--innfg:#12351f;--cribg:#f6d6da;--crifg:#5a0f1c;
+--fd:"Space Grotesk",system-ui,sans-serif;--fb:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141b;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--fb);-webkit-tap-highlight-color:transparent;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;height:100%;padding-block:8px 10px;display:flex;flex-direction:column;gap:8px}
+h1,h2{font-family:var(--fd);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:24px}h2{font-size:18px}p{margin:0}
+.mut{color:var(--mut);font-size:13px}
+button{font:600 14px var(--fb);color:var(--fg);background:var(--card);border:1px solid var(--thin);border-radius:12px;padding:10px 12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hint);outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:var(--fg);color:var(--bg)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 3px;border-radius:16px;min-width:0}
+.tile b{font-family:var(--fd);font-size:12.5px;text-align:center;line-height:1.15}
+.tile small{color:var(--mut);font-weight:400;font-size:10.5px;min-height:1.3em}
+.ico{width:54px;height:54px;border-radius:20px;background:hsl(var(--h) var(--s) var(--l1));display:grid;place-items:center;color:#14161d}
+.ico svg{width:34px;height:34px}
+header{display:flex;align-items:center;gap:10px}
+header h2{flex:1;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.chip{background:var(--card);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600}
+.board{display:grid;width:max-content;touch-action:none;user-select:none;-webkit-user-select:none}
+.cnt{display:grid;place-items:center;font:700 12px var(--fd);color:var(--mut);font-variant-numeric:tabular-nums;min-width:0}
+.lk{position:absolute;background:#4f9a4c;pointer-events:none;border-radius:2px;z-index:1}.lk.up{left:46%;width:8%;top:0;height:50%}.lk.down{left:46%;width:8%;top:50%;bottom:0}.lk.left{top:46%;height:8%;left:0;width:50%}.lk.right{top:46%;height:8%;left:50%;right:0}
+.cnt.ok{color:var(--good)}.cnt.bad{color:var(--bad)}
+.c{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:0;box-shadow:inset 0 0 0 .5px var(--thin);background:hsl(var(--h) var(--s) var(--l2));color:#14161d;display:grid;place-items:center;min-width:0;font:700 clamp(15px,5.2vw,24px) var(--fd)}
+.c svg{width:74%;height:74%;pointer-events:none}
+.c i.edge{position:absolute;inset:0;border:solid var(--line);pointer-events:none}
+.c.z0{background:hsl(var(--h) var(--s) var(--l0))}.c.z1{background:hsl(var(--h) var(--s) var(--l1))}.c.z2{background:hsl(var(--h) var(--s) var(--l2))}.c.z3{background:hsl(var(--h) var(--s) var(--l3))}
+.c.black{background:#14161d;color:#fff}
+.c.white{background:#fff}
+.c.grass{background:#4f9a4c}
+.c.fixed{background:hsl(var(--h) var(--s) var(--l3))}
+.c.mine{color:#10307a}
+.c.err{color:#a30d22;box-shadow:inset 0 0 0 3px #c92a3c}
+.c.sel{box-shadow:inset 0 0 0 3px #14161d}
+.c.focus{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px var(--hint)}
+.c.target{animation:pulse 1s ease-in-out infinite;box-shadow:inset 0 0 0 4px var(--hint);z-index:2}
+@keyframes pulse{50%{filter:brightness(1.35);transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.c.target{animation:none}}
+.x.auto{opacity:.35}
+.x{font:400 clamp(12px,4vw,18px) var(--fb);opacity:.65}
+.dot{width:22%;aspect-ratio:1;border-radius:50%;background:#14161d99}
+.ghost{position:absolute;inset:0;display:grid;place-items:center;color:var(--hint);font:700 18px var(--fd);background:#ffffffcc}
+.ghost svg{width:70%;height:70%}
+.notes{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);font:600 clamp(8px,2.4vw,11px)/1 var(--fb);place-items:center}
+.seen{position:absolute;right:3px;bottom:1px;font:600 9px var(--fb);opacity:.6}
+.c .good{color:#0f6b36}.c .over{color:#a30d22}
+.mark{position:absolute;z-index:1;width:15px;height:15px;border-radius:50%;background:#fff;color:#14161d;font:700 12px/15px var(--fb);text-align:center;pointer-events:none}
+.mark.r{right:-8px;top:calc(50% - 8px)}.mark.d{bottom:-8px;left:calc(50% - 8px)}.mark.bad{background:#c92a3c;color:#fff}
+.panel{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.panel.h{border:2px solid var(--hint)}
+.panel.win{border:2px solid var(--good)}
+
+.pgrid{display:grid;gap:6px;width:100%;grid-template-columns:20px repeat(var(--cols),minmax(0,1fr))}
+.axis{display:grid;place-items:center;font:700 12px var(--fd);color:var(--mut)}
+.pc{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 2px;min-height:78px;border-radius:12px;min-width:0;background:var(--card);border:1.5px solid var(--thin);text-align:center;font-family:var(--fb)}
+.pc .nm{font:700 14px var(--fd);max-width:100%;overflow-wrap:anywhere}
+.pc .jb{font:400 11px var(--fb);color:var(--mut)}
+.pc .tag{font:700 11px var(--fb)}
+.pc.inn{background:var(--innbg);color:var(--innfg);border-color:var(--good)}.pc.cri{background:var(--cribg);color:var(--crifg);border-color:var(--bad)}
+.pc.inn .jb,.pc.cri .jb{color:inherit;opacity:.75}
+.pc.sel{outline:3px solid var(--fg);outline-offset:1px}
+.pc.src{box-shadow:0 0 0 3px var(--hint)}
+.pc.target{animation:pulse 1s ease-in-out infinite;box-shadow:0 0 0 4px var(--hint)}
+.clue{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--thin);background:var(--bg);font-size:14px}
+.clue b{font:700 13px var(--fd)}
+.clue.src{border-color:var(--hint);border-width:2px}
+.clue.hl{border-color:var(--fg);border-width:2px}
+.lang{flex:0 0 auto}
+
+.scroll{overflow:auto;max-width:100%;max-height:75vh;border-radius:8px;-webkit-overflow-scrolling:touch}
+.board.big{width:max-content;touch-action:manipulation}
+.board.big .c{font-size:calc(var(--cell)*.5)}
+.board.big .x{font-size:calc(var(--cell)*.5)}
+
+.corner{position:absolute;width:38%;height:38%;pointer-events:none;z-index:1}
+.corner.k0{top:0;left:0;clip-path:polygon(0 0,100% 0,0 100%)}.corner.k1{top:0;right:0;clip-path:polygon(0 0,100% 0,100% 100%)}.corner.k2{bottom:0;left:0;clip-path:polygon(0 0,0 100%,100% 100%)}.corner.k3{bottom:0;right:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.c{-webkit-touch-callout:none}
+.pal{position:fixed;z-index:50;display:flex;flex-direction:column;gap:5px;padding:7px;background:var(--card);border-radius:16px;box-shadow:0 6px 24px #0006;touch-action:none;user-select:none;-webkit-user-select:none}
+.pal .arw{position:absolute;width:0;height:0;border:9px solid transparent;transform:translateY(-50%)}
+.pal.toR .arw{left:-17px;border-right-color:var(--card);border-left-width:0}
+.pal.toL .arw{right:-17px;border-left-color:var(--card);border-right-width:0}
+.sw{width:40px;height:34px;border-radius:10px;display:grid;place-items:center;font:700 16px var(--fb);color:var(--fg);background:var(--bg);border:2px solid var(--thin);transition:transform .08s}
+.sw.on{transform:scale(1.3);border-color:var(--fg)}
+#app.enq{gap:6px;padding-block:4px 8px}
+body:has(#app.enq){padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+.pop{position:fixed;inset:0;z-index:40;background:#0006;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
+.popc{position:relative;width:100%;max-width:420px;background:var(--card);border-radius:18px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 30px #0007}
+.popc p{font-size:15px;font-weight:600;padding-right:36px}
+.popx{position:absolute;right:8px;top:8px;width:34px;height:34px;padding:0;border-radius:50%}
+#app.enq .pgrid{gap:4px}
+#app.enq .chips{gap:6px}
+.pc{justify-content:flex-start;min-height:0;padding:5px 2px;gap:0}
+#app.enq .pgrid{flex:1;min-height:0;grid-template-columns:14px repeat(var(--cols),minmax(0,1fr));grid-template-rows:14px repeat(var(--rows),minmax(0,1fr))}
+#app.enq .pc{min-height:0;-webkit-touch-callout:none}
+.pc,.pgrid,.pal{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app.enq .pc .cl{font-size:clamp(8px,2.3vw,10px);line-height:1.12}
+.pc .nm{font-size:13px}.pc .jb{font-size:10px}.pc .tag{font-size:10px;margin-top:1px}
+.pc.gray .cl,.pc.gray .tag{opacity:.45}.pc.gray .cl b{font-weight:400}.pc .cl b{font-weight:800}.pc.conc .nm,.pc.conc .jb{font-weight:800}.pc.conc{box-shadow:inset 0 0 0 2px var(--accent,#5bc0eb)}
+.pc .cl{font:500 9.5px/1.15 var(--fb);margin-top:3px;overflow-wrap:anywhere;opacity:.9}
+.pc.hl{outline:2px solid var(--fg)}
+.panel.info{min-height:0;justify-content:center;padding:6px 10px;gap:6px}
+.panel.info p{font-size:12.5px}
+.row.s{gap:6px}.row.s>button{padding:9px 4px;font-size:13px;min-width:0}
+
+.chips{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.chip{font-size:12px;padding:3px 10px}
+.vpw{position:relative;flex:1;min-height:0;display:flex}
+.vp{flex:1;min-width:0;min-height:0;overflow:hidden;display:flex;touch-action:none;border-radius:8px}
+.vp>.board{margin:auto;flex:none}
+.vp.pan{cursor:grab}
+.msgbar{min-height:46px;display:flex;align-items:center;padding:6px 12px;border-radius:12px;background:var(--card);font-size:13px;line-height:1.3;border:2px solid transparent}
+.msgbar.h{border-color:var(--hint)}.msgbar.win{border-color:var(--good)}
+.zoomb{margin-left:auto;display:flex;gap:6px}
+.zoomb button{width:34px;height:28px;padding:0;border-radius:14px;font-size:20px;line-height:1}
+.play{max-width:none;padding-block:max(4px,env(safe-area-inset-top,0px)) 6px;gap:5px}
+body:has(main.play){padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+.play header{gap:6px}.play header h2{font-size:16px}.play header button{padding:6px 10px;font-size:13px}
+.play .msgbar{min-height:38px;padding:4px 10px}
+.play .row.s>button{padding:8px 4px}
+.play .chips{gap:5px}
+.sheet{position:absolute;inset:0;z-index:5;background:var(--bg);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.row.s{gap:6px}.row.s>button{padding:10px 4px;font-size:13px;min-width:0}
+.row.s>button.ic{flex:0 0 46px}
+.dg{display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:5px 0!important}
+.dg b{font:700 18px var(--fd)}.dg i{font:400 9.5px var(--fb);opacity:.65;font-style:normal}
+.board .c{font-size:calc(var(--cell)*.5)}
+.board .x{font-size:calc(var(--cell)*.48)}
+.board .notes{font-size:max(7px,calc(var(--cell)*.22))}
+.board .seen{font-size:max(7px,calc(var(--cell)*.22))}
+.board .cnt{font-size:max(9px,min(13px,calc(var(--cell)*.38)))}
+.board .mark{width:calc(var(--cell)*.4);height:calc(var(--cell)*.4);font-size:calc(var(--cell)*.3);line-height:calc(var(--cell)*.4)}
+.board .mark.r{right:calc(var(--cell)*-.2);top:calc(50% - var(--cell)*.2)}
+.board .mark.d{bottom:calc(var(--cell)*-.2);left:calc(50% - var(--cell)*.2)}
+</style>
+<main id="app"></main>
+<script id="engine">
+/* Moteur : génération, déductions (indices) et contrôle des 6 jeux. */
+const E = (() => {
+'use strict';
+const rnd = n => Math.random() * n | 0;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = n => Array.from({ length: n }, (_, i) => i);
+const bits = m => { const r = []; for (let v = 0; m; v++, m >>= 1) if (m & 1) r.push(v); return r; };
+const single = m => m && !(m & (m - 1));
+const val = m => 31 - Math.clz32(m);
+
+const cache = {};
+function geo(N) {
+  if (cache[N]) return cache[N];
+  const nb4 = [], nb8 = [], rays = [];
+  for (let i = 0; i < N * N; i++) {
+    const r = i / N | 0, c = i % N, a = [], b = [], ry = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const y = r + dr, x = c + dc;
+      if ((!dr && !dc) || y < 0 || x < 0 || y >= N || x >= N) continue;
+      b.push(y * N + x); if (!dr || !dc) a.push(y * N + x);
+    }
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const l = [];
+      for (let y = r + dr, x = c + dc; y >= 0 && x >= 0 && y < N && x < N; y += dr, x += dc) l.push(y * N + x);
+      ry.push(l);
+    }
+    nb4.push(a); nb8.push(b); rays.push(ry);
+  }
+  const rows = range(N).map(r => range(N).map(c => r * N + c));
+  const cols = range(N).map(c => range(N).map(r => r * N + c));
+  return cache[N] = { N, nb4, nb8, rays, rows, cols };
+}
+const regionList = reg => { const l = []; reg.forEach((g, i) => (l[g] = l[g] || []).push(i)); return l; };
+
+/* Une déduction : {set:[[case,masqueÀGarder]], why, focus:[cases]} */
+function mk(d, pairs, why, focus) {
+  const set = pairs.filter(([i, m]) => (d[i] & m) !== d[i]);
+  return set.length ? { set, why, focus } : null;
+}
+const CONTRA = { contra: true };
+const one = (cells, v) => cells.map(i => [i, 1 << v]);
+
+/* Compte exact de 1 dans un groupe (valeurs 0/1) */
+function countRule(d, cells, k, label, noun) {
+  if (k < 0) return null;
+  let on = 0; const un = [];
+  for (const i of cells) { if (d[i] === 2) on++; else if (d[i] === 3) un.push(i); }
+  if (on > k || on + un.length < k) return CONTRA;
+  if (!un.length) return null;
+  if (on === k) return mk(d, one(un, 0), `${label} a déjà son compte (${k} ${k === 1 ? noun.replace('(s)', '').replace(/s$/, '') : noun}) : les autres cases sont exclues.`, cells);
+  if (on + un.length === k) return mk(d, one(un, 1), `${label} a besoin de toutes ses cases libres pour atteindre ${k} ${k === 1 ? noun.replace('(s)', '').replace(/s$/, '') : noun}.`, cells);
+  return null;
+}
+
+/* Toutes les façons de poser `need` pièces non adjacentes */
+function placements(G, cands, need) {
+  const out = [], cur = [];
+  (function go(s) {
+    if (out.length > 400) return;
+    if (cur.length === need) { out.push(cur.slice()); return; }
+    for (let k = s; k <= cands.length - (need - cur.length); k++) {
+      const x = cands[k];
+      if (cur.some(y => G.nb8[y].includes(x))) continue;
+      cur.push(x); go(k + 1); cur.pop();
+    }
+  })(0);
+  return out;
+}
+function groupLogic(d, G, cells, k, label, noun) {
+  let on = 0; const un = [];
+  for (const i of cells) { if (d[i] === 2) on++; else if (d[i] === 3) un.push(i); }
+  const need = k - on;
+  if (need <= 0 || un.length > 14) return null;
+  const P = placements(G, un, need);
+  if (!P.length) return CONTRA;
+  if (P.length > 400) return null;
+  const sets = P.map(p => new Set(p));
+  const never = un.filter(x => sets.every(s => !s.has(x)));
+  const always = un.filter(x => sets.every(s => s.has(x)));
+  if (always.length) return mk(d, one(always, 1), `${label} : quelle que soit la disposition, cette case est occupée.`, cells);
+  if (never.length) return mk(d, one(never, 0), `${label} : une pièce ici empêcherait de placer les ${noun} restantes.`, cells);
+  const touched = [];
+  for (let x = 0; x < d.length; x++) {
+    if (d[x] !== 3 || un.includes(x)) continue;
+    if (sets.every(s => G.nb8[x].some(y => s.has(y)))) touched.push(x);
+  }
+  if (touched.length) return mk(d, one(touched, 0), `${label} : dans tous les cas, ces cases toucheraient une pièce.`, cells);
+  return null;
+}
+
+function combos(n, m) {
+  const out = [], cur = [];
+  (function go(s) {
+    if (cur.length === m) { out.push(cur.slice()); return; }
+    for (let i = s; i < n; i++) { cur.push(i); go(i + 1); cur.pop(); }
+  })(0);
+  return out;
+}
+
+/* ---------- Reines et Étoiles ---------- */
+function starGame(k, noun, art) {
+  const units = p => {
+    const G = geo(p.N);
+    return p._u || (p._u = [
+      ...G.rows.map((c, i) => ({ c, name: `La ligne ${i + 1}`, t: 'r' })),
+      ...G.cols.map((c, i) => ({ c, name: `La colonne ${i + 1}`, t: 'c' })),
+      ...regionList(p.reg).map(c => ({ c, name: 'Cette zone', t: 'z' }))]);
+  };
+  return {
+    init: p => Array(p.N * p.N).fill(3),
+    step(p, d, level) {
+      const G = geo(p.N), U = units(p);
+      for (let i = 0; i < d.length; i++) if (d[i] === 2) {
+        if (G.nb8[i].some(j => d[j] === 2)) return CONTRA;
+        const r = mk(d, one(G.nb8[i], 0), `Deux ${noun} ne se touchent jamais : tout le tour de ${art} est exclu.`, [i]);
+        if (r) return r;
+      }
+      for (const u of U) { const r = countRule(d, u.c, k, u.name, noun); if (r) return r; }
+      if (level < 2) return null;
+      for (const u of U) { const r = groupLogic(d, G, u.c, k, u.name, noun); if (r) return r; }
+      /* confinement : m zones tiennent dans m lignes (ou colonnes), et inversement */
+      const zones = U.filter(u => u.t === 'z');
+      for (let m = 1; m <= 3; m++) for (const t of ['r', 'c']) {
+        const lines = U.filter(u => u.t === t);
+        const lineOf = i => t === 'r' ? i / p.N | 0 : i % p.N;
+        for (const [src, dst, fromZones] of [[zones, lines, true], [lines, zones, false]]) {
+          const open = src.filter(u => u.c.some(i => d[i] === 3));
+          if (open.length <= m) continue;
+          const idx = u => new Set(u.c.filter(i => d[i] === 3).map(i => fromZones ? lineOf(i) : p.reg[i]));
+          const info = open.map(u => ({ u, s: idx(u) })).filter(x => x.s.size <= m);
+          if (info.length < m) continue;
+          for (const cb of combos(info.length, m)) {
+            const cover = new Set(); cb.forEach(a => info[a].s.forEach(x => cover.add(x)));
+            if (cover.size !== m) continue;
+            const mine = new Set(); cb.forEach(a => info[a].u.c.forEach(i => mine.add(i)));
+            const need = u => k - u.c.filter(i => d[i] === 2).length;
+            const a = cb.reduce((s, x) => s + need(info[x].u), 0);
+            const b = [...cover].reduce((s, x) => s + need(dst[x]), 0);
+            if (a > b) return CONTRA;
+            if (a < b) continue;
+            const out = [...cover].flatMap(x => dst[x].c).filter(i => d[i] === 3 && !mine.has(i));
+            const nm = t === 'r' ? 'ligne' : 'colonne';
+            const why = fromZones
+              ? (m === 1 ? `Les ${noun} de cette zone sont forcément dans cette ${nm} : les autres cases de la ${nm} sont exclues.`
+                         : `Ces ${m} zones tiennent dans ${m} ${nm}s : elles les remplissent, le reste de ces ${nm}s est exclu.`)
+              : (m === 1 ? `Les ${noun} de cette ${nm} sont forcément dans une même zone : le reste de la zone est exclu.`
+                         : `Ces ${m} ${nm}s occupent à elles seules ${m} zones : le reste de ces zones est exclu.`);
+            const r = mk(d, one(out, 0), why, [...mine]);
+            if (r) return r;
+          }
+        }
+      }
+      return null;
+    }
+  };
+}
+
+/* ---------- Suguru ---------- */
+const suguru = {
+  init(p) {
+    const R = regionList(p.reg);
+    return p.reg.map((g, i) => p.given[i] ? 1 << p.given[i] : (1 << (R[g].length + 1)) - 2);
+  },
+  step(p, d, level) {
+    const G = geo(p.N), R = p._R || (p._R = regionList(p.reg));
+    const peers = p._P || (p._P = p.reg.map((g, i) => [...new Set([...G.nb8[i], ...R[g]])].filter(j => j !== i)));
+    for (let i = 0; i < d.length; i++) {
+      if (!d[i]) return CONTRA;
+      if (!single(d[i])) continue;
+      const r = mk(d, peers[i].map(j => [j, ~d[i]]), `Le ${val(d[i])} ne peut se répéter ni dans la zone ni sur les cases qui le touchent.`, [i]);
+      if (r) { if (r.set.some(([j, m]) => !(d[j] & m))) return CONTRA; return r; }
+    }
+    for (const cells of R) for (let v = 1; v <= cells.length; v++) {
+      const w = cells.filter(i => d[i] >> v & 1);
+      if (!w.length) return CONTRA;
+      if (w.length === 1) { const r = mk(d, one(w, v), `Dans cette zone, le ${v} n'a plus qu'une place possible.`, cells); if (r) return r; }
+    }
+    if (level < 2) return null;
+    for (const cells of R) for (let v = 1; v <= cells.length; v++) {
+      const w = cells.filter(i => d[i] >> v & 1);
+      if (w.length < 2) continue;
+      const out = peers[w[0]].filter(x => d[x] >> v & 1 && !w.includes(x) && w.every(i => peers[i].includes(x)));
+      const r = mk(d, out.map(x => [x, ~(1 << v)]), `Le ${v} de cette zone ira sur l'une de ces cases : les cases qui les touchent toutes ne peuvent pas être ${v}.`, w);
+      if (r) return r;
+    }
+    for (const cells of R) for (const i of cells) {
+      if (bits(d[i]).length !== 2) continue;
+      const tw = cells.filter(j => d[j] === d[i]);
+      if (tw.length !== 2) continue;
+      const out = cells.filter(j => !tw.includes(j));
+      const r = mk(d, out.map(x => [x, ~d[i]]), `Ces deux cases se partagent les chiffres ${bits(d[i]).join(' et ')} : le reste de la zone ne peut pas les prendre.`, tw);
+      if (r) return r;
+    }
+    return null;
+  }
+};
+
+/* ---------- Kuromasu : 0 = blanche, 1 = noire ---------- */
+const kuromasu = {
+  init: p => p.clue.map(c => c ? 1 : 3),
+  step(p, d, level) {
+    const G = geo(p.N);
+    for (let i = 0; i < d.length; i++) if (d[i] === 2) {
+      if (G.nb4[i].some(j => d[j] === 2)) return CONTRA;
+      const r = mk(d, one(G.nb4[i], 0), `Deux cases noires ne se touchent pas par un côté : les voisines sont blanches.`, [i]);
+      if (r) return r;
+    }
+    for (let i = 0; i < d.length; i++) {
+      const n = p.clue[i]; if (!n) continue;
+      const mins = [], maxs = [];
+      for (const ray of G.rays[i]) {
+        let a = 0; while (a < ray.length && d[ray[a]] === 1) a++;
+        let b = a; while (b < ray.length && d[ray[b]] !== 2) b++;
+        mins.push(a); maxs.push(b);
+      }
+      const lo = 1 + mins.reduce((s, x) => s + x, 0), hi = 1 + maxs.reduce((s, x) => s + x, 0);
+      if (lo > n || hi < n) return CONTRA;
+      const rays = G.rays[i], seen = [i, ...rays.flatMap((r, k) => r.slice(0, maxs[k]))];
+      if (lo === n) {
+        const ends = rays.map((r, k) => r[mins[k]]).filter(x => x !== undefined && d[x] === 3);
+        const r = mk(d, one(ends, 1), `Le ${n} voit déjà ses ${n} cases : on le ferme avec des cases noires.`, [i]);
+        if (r) return r;
+      }
+      if (hi === n) {
+        const r = mk(d, one(seen, 0), `Le ${n} a besoin de toutes les cases qu'il peut encore voir : elles sont blanches.`, [i]);
+        if (r) return r;
+      }
+      for (let k = 0; k < 4; k++) {
+        const must = n - (hi - maxs[k]);
+        if (must > 0) {
+          const r = mk(d, one(rays[k].slice(0, must), 0), `Même en voyant au maximum des autres côtés, le ${n} doit encore voir au moins ${must} case(s) par ici.`, [i]);
+          if (r) return r;
+        }
+        const x = rays[k][mins[k]];
+        if (x !== undefined && d[x] === 3) {
+          let a = mins[k] + 1; while (a < rays[k].length && d[rays[k][a]] === 1) a++;
+          if (lo + a - mins[k] > n) {
+            const r = mk(d, one([x], 1), `Si cette case était blanche, le ${n} verrait trop de cases.`, [i, x]);
+            if (r) return r;
+          }
+        }
+      }
+    }
+    /* connexité des blanches */
+    const reach = (start, skip) => {
+      const seen = new Uint8Array(d.length), st = [start]; seen[start] = 1;
+      while (st.length) for (const y of G.nb4[st.pop()]) if (!seen[y] && y !== skip && d[y] !== 2) { seen[y] = 1; st.push(y); }
+      return seen;
+    };
+    const first = d.indexOf(1);
+    if (first < 0) return null;
+    const all = reach(first, -1);
+    if (d.some((m, i) => m === 1 && !all[i])) return CONTRA;
+    if (level < 2) return null;
+    const cut = [];
+    for (let x = 0; x < d.length; x++) {
+      if (d[x] !== 3) continue;
+      const s = d.findIndex((m, i) => m === 1 && i !== x);
+      const seen = reach(s, x);
+      if (d.some((m, i) => i !== x && m === 1 && !seen[i])) cut.push(x);
+    }
+    if (cut.length) return mk(d, one(cut.slice(0, 1), 0), `Noircir cette case couperait les cases blanches en deux groupes.`, cut.slice(0, 1));
+    return null;
+  }
+};
+
+/* ---------- Binary Twist : valeurs 0 et 1 ---------- */
+const lineCache = {};
+function validLines(N) {
+  return lineCache[N] || (lineCache[N] = range(1 << N).map(m => range(N).map(i => m >> i & 1))
+    .filter(a => a.reduce((s, x) => s + x, 0) === N / 2 && a.every((x, i) => i < 2 || x !== a[i - 1] || x !== a[i - 2])));
+}
+const binary = {
+  init: p => p.given.map(g => g < 0 ? 3 : 1 << g),
+  step(p, d, level) {
+    const G = geo(p.N), N = p.N, h = N / 2;
+    const flip = m => (m === 1 ? 2 : 1);
+    for (const [a, b, eq] of p.marks) for (const [x, y] of [[a, b], [b, a]]) {
+      if (d[x] === 3) continue;
+      const want = eq ? d[x] : flip(d[x]);
+      if (!(d[y] & want)) return CONTRA;
+      const r = mk(d, [[y, want]], eq ? 'Le signe = impose le même chiffre des deux côtés.' : 'Le signe × impose deux chiffres différents.', [a, b]);
+      if (r) return r;
+    }
+    const lines = [...G.rows.map((c, i) => [c, `La ligne ${i + 1}`]), ...G.cols.map((c, i) => [c, `La colonne ${i + 1}`])];
+    for (const [c, name] of lines) {
+      for (let i = 0; i + 2 < N; i++) {
+        const t = [c[i], c[i + 1], c[i + 2]];
+        for (let v = 0; v < 2; v++) {
+          const m = 1 << v, has = t.filter(x => d[x] === m);
+          if (has.length === 3) return CONTRA;
+          if (has.length === 2) {
+            const o = t.find(x => d[x] !== m);
+            if (d[o] === 3) return mk(d, [[o, flip(m)]], `Jamais trois ${v} à la suite : cette case prend l'autre chiffre.`, has);
+          }
+        }
+      }
+      for (let v = 0; v < 2; v++) {
+        const m = 1 << v, n = c.filter(x => d[x] === m).length;
+        if (n > h) return CONTRA;
+        if (n === h) {
+          const r = mk(d, c.filter(x => d[x] === 3).map(x => [x, flip(m)]), `${name} a déjà ses ${h} « ${v} » : le reste prend l'autre chiffre.`, c);
+          if (r) return r;
+        }
+      }
+    }
+    if (level < 2) return null;
+    for (const [c, name] of lines) {
+      if (c.every(x => d[x] !== 3)) continue;
+      const rel = p.marks.filter(([a, b]) => c.includes(a) && c.includes(b)).map(([a, b, eq]) => [c.indexOf(a), c.indexOf(b), eq]);
+      const ok = validLines(N).filter(l => l.every((v, i) => d[c[i]] >> v & 1) && rel.every(([a, b, eq]) => (l[a] === l[b]) === !!eq));
+      if (!ok.length) return CONTRA;
+      const set = c.map((x, i) => [x, ok.reduce((m, l) => m | 1 << l[i], 0)]);
+      const r = mk(d, set, `${name} : dans toutes les façons de la compléter, ces cases ont le même chiffre.`, c);
+      if (r) return r;
+    }
+    return null;
+  }
+};
+
+/* ---------- Arbres et Tentes : 0 = herbe, 1 = tente ---------- */
+function matchTrees(G, trees, ok) {
+  const owner = {};
+  const aug = (t, seen) => {
+    for (const c of G.nb4[t]) {
+      if (!ok(c) || seen.has(c)) continue; seen.add(c);
+      if (owner[c] === undefined || aug(owner[c], seen)) { owner[c] = t; return true; }
+    }
+    return false;
+  };
+  let n = 0; for (const t of trees) if (aug(t, new Set())) n++;
+  return { n, owner };
+}
+const tents = {
+  init: p => p.tree.map(t => t ? 1 : 3),
+  step(p, d, level) {
+    const G = geo(p.N), trees = p._t || (p._t = range(d.length).filter(i => p.tree[i]));
+    const far = range(d.length).filter(i => d[i] === 3 && !G.nb4[i].some(j => p.tree[j]));
+    if (far.length) return mk(d, one(far, 0), `Ces cases n'ont aucun arbre à côté : c'est de l'herbe.`, far);
+    for (let i = 0; i < d.length; i++) if (d[i] === 2) {
+      if (G.nb8[i].some(j => d[j] === 2)) return CONTRA;
+      const r = mk(d, one(G.nb8[i].filter(j => !p.tree[j]), 0), `Deux tentes ne se touchent pas, même en diagonale : herbe tout autour.`, [i]);
+      if (r) return r;
+    }
+    for (let i = 0; i < p.N; i++) {
+      const r = countRule(d, G.rows[i].filter(x => !p.tree[x]), p.rows[i], `La ligne ${i + 1}`, 'tente(s)') ||
+                countRule(d, G.cols[i].filter(x => !p.tree[x]), p.cols[i], `La colonne ${i + 1}`, 'tente(s)');
+      if (r) return r;
+    }
+    for (const t of trees) {
+      const c = G.nb4[t].filter(j => !p.tree[j] && d[j] !== 1);
+      if (!c.length) return CONTRA;
+      if (c.length === 1) { const r = mk(d, one(c, 1), `Cet arbre n'a plus qu'une place possible pour sa tente.`, [t]); if (r) return r; }
+    }
+    if (matchTrees(G, trees, c => !p.tree[c] && d[c] !== 1).n < trees.length) return CONTRA;
+    /* une tente sans autre arbre libre : chaque tente doit avoir son arbre */
+    const on = range(d.length).filter(i => d[i] === 2);
+    const flipped = {};
+    const aug = (c, seen) => {
+      for (const t of G.nb4[c]) {
+        if (!p.tree[t] || seen.has(t)) continue; seen.add(t);
+        if (flipped[t] === undefined || aug(flipped[t], seen)) { flipped[t] = c; return true; }
+      }
+      return false;
+    };
+    for (const c of on) if (!aug(c, new Set())) return CONTRA;
+    if (level < 2) return null;
+    for (let i = 0; i < p.N; i++) {
+      for (const [line, k, name] of [[G.rows[i], p.rows[i], `La ligne ${i + 1}`], [G.cols[i], p.cols[i], `La colonne ${i + 1}`]]) {
+        if (k < 0) continue;
+        const r = groupLogic(d, G, line.filter(x => !p.tree[x]), k, name, 'tentes');
+        if (r) return r;
+      }
+    }
+    for (const t of trees) {
+      const c = G.nb4[t].filter(j => !p.tree[j] && d[j] !== 1);
+      if (c.length !== 2) continue;
+      const out = G.nb8[c[0]].filter(x => d[x] === 3 && x !== c[1] && G.nb8[c[1]].includes(x));
+      const r = mk(d, one(out, 0), `La tente de cet arbre sera sur l'une de deux cases : ce qui touche les deux est de l'herbe.`, [t, ...c]);
+      if (r) return r;
+    }
+    return null;
+  }
+};
+
+const logic = { queens: starGame(1, 'reines', 'la reine'), stars: starGame(2, 'étoiles', "l'étoile"), suguru, kuromasu, binary, tents };
+
+/* ---------- Résolution logique ---------- */
+function apply(d, s) { for (const [i, m] of s.set) { d[i] &= m; if (!d[i]) return false; } return true; }
+function propagate(g, p, d, level, cnt) {
+  for (;;) {
+    const s = logic[g].step(p, d, level);
+    if (!s) return true;
+    if (s.contra || !apply(d, s)) return false;
+    if (cnt) cnt.n++;
+  }
+}
+/* dernier recours : on essaie une valeur ; on garde l'essai dont l'impasse arrive le plus vite */
+function probe(g, p, d) {
+  const order = range(d.length).filter(i => !single(d[i])).sort((a, b) => bits(d[a]).length - bits(d[b]).length);
+  let best = null;
+  for (const i of order) for (const v of bits(d[i])) {
+    const t = d.slice(); t[i] = 1 << v; const cnt = { n: 0 };
+    if (!propagate(g, p, t, 2, cnt) && (!best || cnt.n < best.n)) { best = { i, v, n: cnt.n }; if (cnt.n <= 1) break; }
+  }
+  if (!best) return null;
+  const { i, v, n } = best;
+  return {
+    set: [[i, d[i] & ~(1 << v)]], focus: [i], probe: v,
+    why: `Dernier recours : aucune règle simple ne s'applique. Si cette case valait cela, ${n <= 1 ? 'la contradiction apparaît tout de suite' : 'la contradiction apparaît après ' + n + ' déductions'} : on peut donc l'écarter.`
+  };
+}
+function next(g, p, d, level) {
+  return logic[g].step(p, d, 1) || (level > 1 ? logic[g].step(p, d, 2) : null) || (level > 2 ? probe(g, p, d) : null);
+}
+function solve(g, p, level) {
+  const d = logic[g].init(p); let used = 1, probes = 0;
+  for (;;) {
+    let s = logic[g].step(p, d, 1);
+    if (!s && level > 1) { s = logic[g].step(p, d, 2); if (s) used = Math.max(used, 2); }
+    if (!s && level > 2) { s = probe(g, p, d); if (s) { used = 3; probes++; } }
+    if (!s) break;
+    if (s.contra || !apply(d, s)) return { ok: false };
+  }
+  return { ok: d.every(single), d, used, probes };
+}
+
+/* ---------- Générateurs ---------- */
+function randomStars(N, k) {
+  const sol = [], col = Array(N).fill(0); let tries = 0;
+  const G = geo(N);
+  const opts = range(1 << N).map(m => range(N).filter(i => m >> i & 1))
+    .filter(a => a.length === k && a.every((x, i) => !i || x - a[i - 1] > 1));
+  const go = r => {
+    if (r === N) return true;
+    if (++tries > 20000) return false;
+    for (const o of shuffle(opts.slice())) {
+      if (o.some(c => col[c] >= k || (r && sol[r - 1].some(x => Math.abs(x - c) < 2)))) continue;
+      if (col.some((n, c) => k - n - (o.includes(c) ? 1 : 0) > Math.ceil((N - r - 1) / (k > 1 ? 1 : 1)))) continue;
+      o.forEach(c => col[c]++); sol[r] = o;
+      if (go(r + 1)) return true;
+      o.forEach(c => col[c]--); sol.length = r;
+    }
+    return false;
+  };
+  return go(0) ? sol.flatMap((o, r) => o.map(c => r * G.N + c)) : null;
+}
+/* cherche des solutions différentes (retour arrière ligne par ligne) */
+function otherSolution(N, k, reg, solSet) {
+  const opts = range(1 << N).map(m => range(N).filter(i => m >> i & 1))
+    .filter(a => a.length === k && a.every((x, i) => !i || x - a[i - 1] > 1));
+  const col = Array(N).fill(0), zone = Array(N).fill(0), rows = []; let nodes = 0, found = null;
+  const last = Array(N).fill(0); reg.forEach((g, i) => { last[g] = Math.max(last[g], i / N | 0); });
+  const go = r => {
+    if (found || ++nodes > 60000) return;
+    if (r === N) { const s = rows.flatMap((o, y) => o.map(c => y * N + c)); if (s.some(i => !solSet.has(i))) found = s; return; }
+    for (const o of opts) {
+      if (o.some(c => col[c] >= k || (r && rows[r - 1].some(x => Math.abs(x - c) < 2)))) continue;
+      let ok = true;
+      o.forEach(c => { col[c]++; if (++zone[reg[r * N + c]] > k) ok = false; });
+      if (ok) for (let g = 0; g < N; g++) if (last[g] === r && zone[g] < k) { ok = false; break; }
+      if (ok) for (let c = 0; c < N; c++) if (k - col[c] > Math.ceil((N - r - 1) / 2)) { ok = false; break; }
+      if (ok) { rows[r] = o; go(r + 1); rows.length = r; }
+      o.forEach(c => { col[c]--; zone[reg[r * N + c]]--; });
+    }
+  };
+  go(0);
+  return found;
+}
+function growRegions(N, k, stars) {
+  const G = geo(N), reg = Array(N * N).fill(-1), left = new Set(stars);
+  for (let g = 0; g < N; g++) {
+    if (k === 1) { const s = [...left][0]; reg[s] = g; left.delete(s); continue; }
+    /* relie deux étoiles proches par un chemin libre */
+    let done = false;
+    for (const a of shuffle([...left])) {
+      const prev = new Map([[a, -1]]), q = [a];
+      while (q.length && !done) {
+        const x = q.shift();
+        for (const y of shuffle(G.nb4[x].slice())) {
+          if (prev.has(y) || reg[y] >= 0) continue; prev.set(y, x);
+          if (left.has(y)) { for (let z = y; z >= 0; z = prev.get(z)) reg[z] = g; left.delete(a); left.delete(y); done = true; break; }
+          q.push(y);
+        }
+      }
+      if (done) break;
+    }
+    if (!done) return null;
+  }
+  const weight = range(N).map(() => 0.15 + Math.random() ** 2);
+  for (;;) {
+    const front = [];
+    reg.forEach((g, i) => { if (g < 0) for (const j of G.nb4[i]) if (reg[j] >= 0) front.push([i, reg[j]]); });
+    if (!front.length) break;
+    let t = Math.random() * front.reduce((s, f) => s + weight[f[1]], 0), f = front[0];
+    for (const x of front) { t -= weight[x[1]]; if (t <= 0) { f = x; break; } }
+    reg[f[0]] = f[1];
+  }
+  return reg;
+}
+function connectedWithout(G, reg, g, skip) {
+  const cells = []; reg.forEach((x, i) => { if (x === g && i !== skip) cells.push(i); });
+  const seen = new Set([cells[0]]), st = [cells[0]];
+  while (st.length) for (const y of G.nb4[st.pop()]) if (y !== skip && reg[y] === g && !seen.has(y)) { seen.add(y); st.push(y); }
+  return seen.size === cells.length;
+}
+function genStars(game, k, N, level) {
+  const G = geo(N);
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const stars = randomStars(N, k); if (!stars) continue;
+    const set = new Set(stars), reg = growRegions(N, k, stars); if (!reg) continue;
+    for (let fix = 0; fix < 90; fix++) {
+      const alt = otherSolution(N, k, reg, set);
+      if (!alt) {
+        const p = { N, reg: reg.slice() };
+        const r = solve(game, p, level);
+        if (r.ok && (level < 2 || r.used >= 2 || attempt > 40)) return { N, reg: p.reg, sol: range(N * N).map(i => set.has(i) ? 1 : 0), diff: r.used };
+      }
+      /* déplace une case de frontière pour casser l'autre solution */
+      const pool = shuffle((alt || range(N * N)).filter(i => !set.has(i)));
+      let moved = false;
+      for (const x of pool) {
+        const gs = shuffle(G.nb4[x].map(j => reg[j]).filter(g => g !== reg[x]));
+        if (!gs.length || !connectedWithout(G, reg, reg[x], x)) continue;
+        reg[x] = gs[0]; moved = true; break;
+      }
+      if (!moved) break;
+    }
+  }
+  return null;
+}
+function genSuguru(N, level) {
+  const G = geo(N);
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const reg = Array(N * N).fill(-1); let g = 0;
+    for (const s of shuffle(range(N * N))) {
+      if (reg[s] >= 0) continue;
+      const cells = [s], want = 4 + (Math.random() < 0.65 ? 1 : 0); reg[s] = g;
+      while (cells.length < want) {
+        const f = cells.flatMap(c => G.nb4[c]).filter(j => reg[j] < 0);
+        if (!f.length) break;
+        const x = f[rnd(f.length)]; reg[x] = g; cells.push(x);
+      }
+      g++;
+    }
+    const R = regionList(reg), sol = Array(N * N).fill(0); let nodes = 0;
+    const peers = reg.map((z, i) => [...new Set([...G.nb8[i], ...R[z]])].filter(j => j !== i));
+    const fill = () => {
+      if (++nodes > 4000) return false;
+      let best = -1, opts = null;
+      for (let i = 0; i < N * N; i++) {
+        if (sol[i]) continue;
+        const o = range(R[reg[i]].length).map(v => v + 1).filter(v => !peers[i].some(j => sol[j] === v));
+        if (!opts || o.length < opts.length) { best = i; opts = o; if (!o.length) return false; }
+      }
+      if (best < 0) return true;
+      for (const v of shuffle(opts)) { sol[best] = v; if (fill()) return true; sol[best] = 0; }
+      return false;
+    };
+    if (!fill()) continue;
+    const given = sol.slice();
+    if (!solve('suguru', { N, reg, given }, level).ok) continue;
+    const keep = level === 1 ? Math.round(N * N * 0.36) : 0;
+    let n = N * N;
+    for (const i of shuffle(range(N * N))) {
+      if (n <= keep) break;
+      const v = given[i]; given[i] = 0;
+      if (solve('suguru', { N, reg, given }, level).ok) n--; else given[i] = v;
+    }
+    return { N, reg, given, sol, diff: level };
+  }
+  return null;
+}
+function genKuromasu(N, level) {
+  const G = geo(N);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const sol = Array(N * N).fill(0), target = Math.round(N * N * 0.27); let n = 0;
+    for (const x of shuffle(range(N * N))) {
+      if (n >= target) break;
+      if (G.nb4[x].some(j => sol[j])) continue;
+      sol[x] = 1;
+      const s = sol.indexOf(0), seen = new Set([s]), st = [s];
+      while (st.length) for (const y of G.nb4[st.pop()]) if (!sol[y] && !seen.has(y)) { seen.add(y); st.push(y); }
+      if (seen.size !== N * N - n - 1) sol[x] = 0; else n++;
+    }
+    const full = sol.map((b, i) => b ? 0 : 1 + G.rays[i].reduce((s, r) => { let a = 0; while (a < r.length && !sol[r[a]]) a++; return s + a; }, 0));
+    const clue = full.slice();
+    if (!solve('kuromasu', { N, clue }, level).ok) continue;
+    let count = clue.filter(Boolean).length;
+    const keep = level === 1 ? Math.round(N * N * 0.34) : 0;
+    for (const i of shuffle(range(N * N))) {
+      if (!clue[i] || count <= keep) continue;
+      const v = clue[i]; clue[i] = 0;
+      if (solve('kuromasu', { N, clue }, level).ok) count--; else clue[i] = v;
+    }
+    return { N, clue, sol, diff: level };
+  }
+  return null;
+}
+function genBinary(N, level) {
+  const G = geo(N);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const rows = [];
+    const go = r => {
+      if (r === N) return true;
+      for (const l of shuffle(validLines(N).slice()).slice(0, 60)) {
+        let ok = true;
+        for (let c = 0; c < N && ok; c++) {
+          let ones = l[c]; for (let y = 0; y < r; y++) ones += rows[y][c];
+          if (ones > N / 2 || r + 1 - ones > N / 2) ok = false;
+          if (r > 1 && l[c] === rows[r - 1][c] && l[c] === rows[r - 2][c]) ok = false;
+        }
+        if (!ok) continue;
+        rows[r] = l; if (go(r + 1)) return true; rows.length = r;
+      }
+      return false;
+    };
+    if (!go(0)) continue;
+    const sol = rows.flat();
+    const edges = [];
+    for (let i = 0; i < N * N; i++) for (const j of G.nb4[i]) if (j > i) edges.push([i, j, sol[i] === sol[j] ? 1 : 0]);
+    let marks = shuffle(edges).slice(0, Math.round(N * N * 0.22));
+    const given = sol.slice();
+    for (const i of shuffle(range(N * N))) {
+      const v = given[i]; given[i] = -1;
+      if (!solve('binary', { N, given, marks }, level).ok) given[i] = v;
+    }
+    for (let k = marks.length - 1; k >= 0 && marks.length > N; k--) {
+      const t = marks.filter((_, x) => x !== k);
+      if (solve('binary', { N, given, marks: t }, level).ok) marks = t;
+    }
+    return { N, given, marks, sol, diff: level };
+  }
+  return null;
+}
+function genTents(N, level) {
+  const G = geo(N);
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const tree = Array(N * N).fill(0), sol = Array(N * N).fill(0), target = Math.round(N * N * 0.2); let n = 0;
+    for (const x of shuffle(range(N * N))) {
+      if (n >= target) break;
+      if (tree[x] || sol[x] || G.nb8[x].some(j => sol[j])) continue;
+      const spots = G.nb4[x].filter(j => !tree[j] && !sol[j]);
+      if (!spots.length) continue;
+      sol[x] = 1; tree[spots[rnd(spots.length)]] = 1; n++;
+    }
+    if (n < target - 1) continue;
+    const rows = G.rows.map(r => r.filter(i => sol[i]).length), cols = G.cols.map(r => r.filter(i => sol[i]).length);
+    const p = { N, tree, rows, cols };
+    const r = solve('tents', p, level);
+    if (r.ok && (level < 2 || r.used >= 2 || attempt > 400)) {
+      /* ne garde que les totaux nécessaires (-1 = masqué) */
+      const lv2 = Math.max(1, r.used);
+      for (const [arr] of [[rows], [cols]]) for (const i of shuffle(range(N))) {
+        const keep = arr[i]; arr[i] = -1;
+        if (!solve('tents', p, lv2).ok) arr[i] = keep;
+      }
+      return { N, tree, rows, cols, sol, diff: r.used };
+    }
+  }
+  return null;
+}
+
+const BANK = /*BANK*/{"queens5":[{"N":15,"reg":[2,2,2,2,2,2,2,2,0,2,2,2,2,7,7,2,1,2,2,2,2,2,2,2,2,2,2,2,7,7,2,2,2,2,2,2,2,2,2,2,2,7,2,7,7,2,2,2,2,2,5,3,2,5,5,4,7,7,7,7,2,2,2,2,2,5,5,5,5,4,4,7,7,7,7,2,2,2,2,2,5,5,5,5,5,7,7,7,7,7,6,6,10,10,5,5,5,5,5,7,7,7,7,7,7,10,6,10,10,10,10,5,5,7,7,7,7,7,7,7,10,10,10,10,5,5,5,7,7,7,7,11,8,7,7,10,10,10,10,10,10,10,9,9,9,11,11,11,7,7,10,10,10,10,10,10,9,9,9,11,11,11,11,7,11,10,10,10,10,10,10,12,11,11,11,11,11,11,11,11,10,10,10,10,10,10,12,12,12,11,11,11,11,11,11,10,10,10,10,13,13,12,12,12,12,14,14,14,11,11,10,10,10,10,10,13,12,12,12,14,14,14,14,11,11],"sol":[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"diff":2},{"N":15,"reg":[1,1,1,1,1,1,1,1,1,1,0,0,0,0,2,1,1,1,1,1,1,1,1,1,1,1,0,0,2,2,5,1,1,1,1,1,1,1,1,1,0,0,2,2,3,5,1,1,1,1,1,1,1,1,0,0,4,2,3,3,5,1,1,1,1,1,1,1,1,1,1,4,3,3,3,5,5,6,6,1,1,1,1,1,1,1,4,3,3,3,5,5,5,6,6,1,1,1,1,1,12,12,3,3,3,7,9,9,6,8,1,8,1,10,12,12,12,12,12,3,7,9,9,8,8,8,8,10,10,12,12,12,12,12,3,9,9,9,8,13,13,13,10,10,12,12,12,12,12,12,9,13,13,13,13,13,13,11,10,12,12,12,12,12,12,13,13,13,13,13,13,11,11,10,12,12,12,12,12,12,13,13,13,12,12,13,13,13,12,12,12,12,12,12,12,13,13,13,13,12,12,12,12,12,12,12,12,12,14,14,13,13,13,12,12,12,12,12,12,12,12,12,12,14,14],"sol":[0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0],"diff":2},{"N":15,"reg":[0,0,0,0,0,0,0,0,0,0,2,2,2,1,1,0,0,0,0,0,0,0,0,0,4,4,2,2,2,1,3,6,6,0,4,0,4,4,4,4,4,2,4,4,4,3,6,6,0,4,4,4,4,4,4,4,4,4,4,4,3,6,4,4,4,4,4,4,4,4,4,4,4,4,4,3,6,6,6,10,4,4,7,4,4,4,4,4,5,4,6,6,6,10,10,7,7,7,4,7,7,4,7,7,7,6,6,6,6,10,10,7,7,7,7,7,4,7,7,7,6,8,6,10,10,10,10,7,9,7,7,7,7,7,7,10,6,6,10,10,10,10,11,9,7,7,7,7,7,7,10,10,10,10,10,11,11,11,11,7,7,7,7,7,7,12,10,10,10,10,11,11,13,11,7,7,7,7,7,7,12,12,10,10,12,12,12,13,13,7,7,7,7,7,7,12,12,12,10,12,12,13,13,13,7,7,7,7,7,7,12,12,12,12,12,14,13,13,13,13,13,7,7,7,7],"sol":[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],"diff":2},{"N":15,"reg":[2,2,2,2,2,0,3,3,8,8,1,1,1,1,1,2,2,2,2,3,3,3,3,8,8,8,1,1,1,1,2,2,2,3,3,3,3,3,8,8,8,1,8,1,1,2,2,2,2,2,3,3,3,8,8,8,8,8,1,1,2,4,2,2,2,3,3,8,8,8,8,8,8,9,9,2,2,2,2,6,3,3,8,8,8,8,8,9,9,5,2,2,2,2,6,6,3,8,8,8,8,8,9,9,9,7,2,2,6,6,6,8,8,8,8,8,8,9,9,9,2,2,8,8,8,8,8,8,8,8,8,8,8,8,9,2,2,2,8,8,8,11,8,8,8,8,8,8,9,9,2,2,12,11,11,11,11,11,8,8,8,10,10,9,9,12,12,12,12,11,11,11,11,11,8,8,10,10,9,9,12,12,11,12,11,11,11,11,11,8,8,8,8,8,9,11,11,11,11,11,11,11,13,11,11,11,14,14,9,9,11,11,11,11,13,13,13,13,11,11,14,14,14,14,14],"sol":[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"diff":2},{"N":15,"reg":[1,1,1,3,10,0,0,0,0,8,8,2,2,2,2,1,1,1,3,10,10,10,8,8,8,2,2,2,8,8,1,1,1,3,3,3,10,10,8,8,2,8,2,8,8,1,1,10,3,10,10,10,10,8,8,8,8,8,8,8,1,4,10,10,10,10,10,10,8,8,8,8,8,8,8,4,4,10,10,5,10,10,10,8,8,8,8,8,8,8,10,10,10,5,5,5,10,10,10,8,6,8,8,8,8,10,10,10,10,10,10,10,10,10,8,8,8,8,7,8,10,10,10,10,10,10,10,10,8,8,8,8,8,8,8,10,10,10,10,10,10,9,10,10,10,8,8,8,8,11,10,10,10,10,10,10,10,10,10,10,10,8,8,8,11,10,10,10,10,10,10,10,10,10,10,10,8,8,8,11,10,10,10,13,13,13,10,10,12,10,10,10,11,11,11,10,10,10,13,13,13,10,10,10,10,10,10,11,11,11,14,14,10,13,13,13,10,10,10,10,10,10,10,11,11],"sol":[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"diff":2},{"N":15,"reg":[6,6,0,3,1,1,1,5,5,5,5,5,5,5,5,6,6,3,3,3,3,1,5,5,5,5,5,5,5,5,6,6,3,3,3,1,1,3,3,5,5,5,5,5,2,6,6,3,3,3,3,3,3,3,5,5,5,5,5,5,6,6,6,6,6,3,3,3,4,5,5,5,5,5,5,6,6,6,6,6,10,3,3,7,5,5,5,7,7,7,6,6,6,10,10,10,10,10,7,7,7,5,7,7,7,6,6,6,6,10,10,10,10,7,7,7,7,7,7,7,6,6,6,10,10,10,10,10,7,9,9,9,8,8,7,6,6,6,10,10,10,10,10,10,10,10,9,9,7,7,6,6,6,10,10,10,10,10,10,10,10,13,13,13,13,6,11,11,11,10,10,10,10,10,10,10,13,13,13,13,11,11,14,14,12,10,10,10,10,10,13,13,13,13,13,14,14,14,14,14,10,10,10,10,10,13,13,13,13,13,14,14,14,14,14,10,10,10,10,10,10,13,13,13,13],"sol":[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0],"diff":2}]}/*END*/;
+const SIZES = { queens: [6, 8, 9, 12, 15, 20], stars: [8, 9, 10, 12], suguru: [6, 7, 8], kuromasu: [5, 7, 8, 10, 12, 15], binary: [6, 8, 10, 12, 16], tents: [6, 8, 10, 12, 15, 20] };
+/* niveaux qui ne se génèrent pas assez vite sur place : ils piochent dans une banque de grilles */
+const NEEDS = { queens: { 5: 'queens5', 6: 'queens6' }, stars: { 4: 'stars4' } };
+function levelsOf(g) {
+  if (g === 'clues') return 3;
+  let l = 0; while (l < SIZES[g].length && !(NEEDS[g] && NEEDS[g][l + 1] && !(BANK[NEEDS[g][l + 1]] || []).length)) l++;
+  return l;
+}
+function fromBank(list) {
+  const b = list[rnd(list.length)], N = b.N, t = rnd(8), perm = shuffle(range(N)), reg = Array(N * N), sol = Array(N * N);
+  for (let i = 0; i < N * N; i++) {
+    let r = i / N | 0, c = i % N;
+    if (t & 1) c = N - 1 - c; if (t & 2) r = N - 1 - r; if (t & 4) [r, c] = [c, r];
+    reg[r * N + c] = perm[b.reg[i]]; sol[r * N + c] = b.sol[i];
+  }
+  return { N, reg, sol, diff: b.diff };
+}
+function generate(game, level) {
+  if (game === 'clues') return genClues(level);
+  const bk = BANK[game + level]; if (bk && bk.length) return fromBank(bk);
+  const N = SIZES[game][level - 1], lv = Math.min(level, 2);
+  for (let t = 0; t < 5; t++) {
+    const p = game === 'queens' ? genStars('queens', 1, N, lv)
+      : game === 'stars' ? genStars('stars', 2, N, Math.max(2, lv))
+      : game === 'suguru' ? genSuguru(N, lv)
+      : game === 'kuromasu' ? genKuromasu(N, lv)
+      : game === 'binary' ? genBinary(N, lv)
+      : genTents(N, lv);
+    if (p) { for (const k of Object.keys(p)) if (k[0] === '_') delete p[k]; return p; }
+  }
+  return null;
+}
+
+/* ---------- Enquête (façon Clues by Sam) ---------- */
+const NAMES = [['Léa','f'],['Hugo','m'],['Emma','f'],['Louis','m'],['Jade','f'],['Noah','m'],['Alice','f'],['Adam','m'],['Chloé','f'],['Lucas','m'],['Zoé','f'],['Paul','m'],['Inès','f'],['Marc','m'],['Nina','f'],['Tom','m'],['Sarah','f'],['Max','m'],['Clara','f'],['Éric','m'],['Rose','f'],['Yann','m'],['Anna','f'],['Théo','m'],['Lola','f'],['Jules','m']];
+const JOBS = [['Policier','Policiers','Cop','Cops'],['Juge','Juges','Judge','Judges'],['Médecin','Médecins','Doctor','Doctors'],['Boulanger','Boulangers','Baker','Bakers'],['Peintre','Peintres','Painter','Painters'],['Professeur','Professeurs','Teacher','Teachers'],['Cuisinier','Cuisiniers','Chef','Chefs'],['Fermier','Fermiers','Farmer','Farmers']];
+const ENQ = [[4, 4], [4, 5], [4, 5]]; /* lignes, colonnes */
+const MINSUP = [1, 2, 2]; /* nombre d'indices qu'il faut combiner au minimum (après les premiers coups) */
+const pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+const maskOf = s => (s || []).reduce((m, i) => m | 1 << i, 0);
+/* nombre de personnes de rôle r (1 coupable, 0 innocent) dans un ensemble */
+const crole = (m, mk, sz, r) => r ? pop(m & mk) : sz - pop(m & mk);
+function ev(c, m) {
+  switch (c.t) {
+    case 'cnt': return crole(m, c._m, c._sz, c.r) === c.n;
+    case 'atl': return crole(m, c._m, c._sz, c.r) >= 1;
+    case 'par': return (crole(m, c._m, c._sz, c.r) & 1) === (c.odd ? 1 : 0);
+    case 'cmp': return pop(m & c._m) > pop(m & c._m2);
+    case 'rel': return (((m >> c.a) ^ (m >> c.b)) & 1) === (c.same ? 0 : 1);
+    case 'con': { let seen = 0, ended = 0; for (const i of c.s) { if ((m >> i & 1) === c.r) { if (ended) return false; seen = 1; } else if (seen) ended = 1; } return true; }
+    case 'one': return crole(m, c._m, c._sz, c.r) === c.n && (m >> c.p & 1) === c.r;
+    case 'onl': { let k = 0; for (const mk of c._L) if (crole(m, mk, c._sz, c.r) === c.n) k++; return k === c.k; }
+    case 'cn': return crole(m, c._m, c._sz, c.r) === c.a && crole(m, c._m2, c._sz2, c.r) === c.n;
+  }
+  return true;
+}
+function prep(p) {
+  p.clues.forEach(c => {
+    if (!c) return;
+    if (c.r === undefined) c.r = 1;
+    c._m = maskOf(c.s); c._sz = pop(c._m); c._m2 = maskOf(c.s2); c._sz2 = pop(c._m2);
+    if (c.L) { c._L = c.L.map(maskOf); c._sz = pop(c._L[0]); }
+  });
+  return p;
+}
+const weighted = (arr, k) => { const a = arr.slice(), out = []; while (a.length && out.length < k) { let t = Math.random() * a.reduce((s, x) => s + x.w, 0), i = 0; for (; i < a.length - 1; i++) { t -= a[i].w; if (t <= 0) break; } out.push(a.splice(i, 1)[0]); } return out; };
+
+function enqCands(p, level) {
+  const { R, C, n, sol } = p, M = sol.reduce((m, b, i) => m | b << i, 0);
+  const rows = range(R).map(r => range(C).map(c => r * C + c)), cols = range(C).map(c => range(R).map(r => r * C + c));
+  const nb = i => { const r = i / C | 0, c = i % C, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const y = r + dr, x = c + dc; if ((dr || dc) && y >= 0 && x >= 0 && y < R && x < C) o.push(y * C + x); } return o; };
+  const dirs = i => { const r = i / C | 0, c = i % C; return { left: range(c).map(x => r * C + x), right: range(C - c - 1).map(x => r * C + c + 1 + x), up: range(r).map(y => y * C + c), down: range(R - r - 1).map(y => (r + 1 + y) * C + c) }; };
+  const edge = range(n).filter(i => { const r = i / C | 0, c = i % C; return r === 0 || c === 0 || r === R - 1 || c === C - 1; });
+  const out = [], W = (a, b, c) => [a, b, c][level - 1];
+  const add = (c, w) => { if (!(w > 0)) return; prep({ clues: [c] }); if (ev(c, M)) out.push({ c, w, key: JSON.stringify([c.t, c.k, c.a, c.n, c.r, c.p, c.odd, c.same, c.x, c.y, c.lk, c.b, c.kb, c.b]) }); };
+  const sets = [];
+  rows.forEach((s, a) => sets.push({ s, k: 'row', a })); cols.forEach((s, a) => sets.push({ s, k: 'col', a }));
+  for (let i = 0; i < n; i++) { sets.push({ s: nb(i), k: 'nb', a: i }); const d = dirs(i); for (const k of ['left', 'right', 'up', 'down']) if (d[k].length >= 2) sets.push({ s: d[k], k, a: i }); }
+  sets.push({ s: edge, k: 'edge', a: 0 });
+  for (let j = 0; j < JOBS.length; j++) { const s = range(n).filter(i => p.people[i].job === j); if (s.length >= 2) sets.push({ s, k: 'job', a: j }); }
+  const wCnt = { row: W(3, 1.5, 1), col: W(3, 1.5, 1), nb: W(3, 2, 1.5), job: W(0, 2, 2), left: W(1, 2, 2), right: W(1, 2, 2), up: W(1, 2, 2), down: W(1, 2, 2), edge: W(1, 1.5, 1.5) };
+  for (const { s, k, a } of sets) for (const r of [0, 1]) {
+    const mk = maskOf(s), sz = s.length, nn = crole(M, mk, sz, r);
+    if (sz >= 2) add({ t: 'cnt', s, n: nn, r, k, a }, wCnt[k]);
+    if (sz >= 2 && k !== 'edge') add({ t: 'atl', s, r, k, a }, W(1, 1.5, 2));
+    if (['row', 'col', 'nb', 'job'].includes(k)) add({ t: 'par', s, odd: nn & 1, r, k, a }, W(0, 1, 1.5));
+    if (['row', 'col', 'nb'].includes(k) && nn >= 1) for (const q of s) if ((M >> q & 1) === r) add({ t: 'one', s, n: nn, p: q, r, k, a }, W(1, 1.5, 2.5));
+    if ((k === 'row' || k === 'col') && nn >= 2) add({ t: 'con', s, r, k, a }, W(0, 1, 1.5));
+  }
+  for (const [lk, lines] of [['row', rows], ['col', cols]]) for (const r of [0, 1]) for (let nn = 0; nn <= lines[0].length; nn++) {
+    const k = lines.filter(l => crole(M, maskOf(l), l.length, r) === nn).length;
+    if (k >= 1 && k <= 2) add({ t: 'onl', L: lines, s: [], lk, n: nn, r, k }, W(0, 1.5, 2));
+  }
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    if (x === y) continue;
+    const A = nb(x), B = A.filter(i => nb(y).includes(i)); if (!B.length) continue;
+    for (const r of [0, 1]) {
+      const a = crole(M, maskOf(A), A.length, r), nn = crole(M, maskOf(B), B.length, r);
+      if (a >= 2 && nn >= 1 && nn < a) add({ t: 'cn', s: A, s2: B, a, n: nn, r, x, y }, W(0, 1, 2));
+    }
+  }
+  const lines = [...rows.map((s, a) => ['row', a, s]), ...cols.map((s, a) => ['col', a, s])];
+  for (const A of lines) for (const B of lines) if (A !== B && A[0] === B[0]) add({ t: 'cmp', s: A[2], s2: B[2], k: A[0], a: A[1], kb: B[0], b: B[1], r: 1 }, W(0, 1, 1.5));
+  for (let i = 0; i < n; i++) for (const j of [i + 1, i + C]) {
+    if (j >= n || (j === i + 1 && (i + 1) % C === 0)) continue;
+    add({ t: 'rel', a: i, b: j, same: ((M >> i) & 1) === ((M >> j) & 1) ? 1 : 0, s: [] }, W(2, 1, 0.8));
+  }
+  return out;
+}
+function enqProbe(surv, len, c) {
+  let k = 0, and = -1, or = 0;
+  for (let i = 0; i < len; i++) { const m = surv[i]; if (ev(c, m)) { k++; and &= m; or |= m; } }
+  return { k, and, or };
+}
+const detOf = (r, full) => r.k ? (r.and | ~r.or) & full : 0;
+function jobRegions(R, C, k) {
+  const n = R * C, cap = Math.ceil(n / k);
+  for (let tries = 0; tries < 200; tries++) {
+    const reg = Array(n).fill(-1), size = Array(k).fill(0), seeds = shuffle(range(n)).slice(0, k);
+    seeds.forEach((s, j) => { reg[s] = j; size[j] = 1; });
+    let left = n - k, relax = 0;
+    while (left > 0) {
+      const opts = [];
+      for (let i = 0; i < n; i++) if (reg[i] < 0) {
+        const r = i / C | 0, c = i % C;
+        for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= R || cc >= C) continue;
+          const j = reg[rr * C + cc]; if (j >= 0 && size[j] < cap + relax) opts.push([i, j]);
+        }
+      }
+      if (!opts.length) { relax++; if (relax > n) break; continue; }
+      const [i, j] = opts[rnd(opts.length)]; reg[i] = j; size[j]++; left--;
+    }
+    if (left === 0 && size.every(x => x >= 2)) return reg;
+  }
+  return null;
+}
+function genClues(level) {
+  const [R, C] = ENQ[level - 1], n = R * C, full = (1 << n) - 1, t0 = Date.now();
+  for (let attempt = 0; attempt < 600 && Date.now() - t0 < 30000; attempt++) {
+    const minSup = attempt > 200 ? Math.max(1, MINSUP[level - 1] - 1) : MINSUP[level - 1];
+    const crim = Math.round(n * (0.4 + Math.random() * 0.15));
+    const sol = shuffle(range(n).map(i => i < crim ? 1 : 0));
+    const nj = n === 16 ? 4 : 5, jreg = jobRegions(R, C, nj) || range(n).map(i => i % nj), jobs = shuffle(range(JOBS.length)).slice(0, nj), names = shuffle(range(NAMES.length)).slice(0, n);
+    const p = { R, C, n, sol, level, start: rnd(n), people: range(n).map(i => ({ name: NAMES[names[i]][0], g: NAMES[names[i]][1], job: jobs[jreg[i]] })), clues: Array(n).fill(null) };
+    const pool = enqCands(p, level), used = new Set();
+    const surv = new Uint32Array(1 << n), base = new Uint32Array(1 << n); let len = 0, blen = 0;
+    for (let m = 0; m <= full; m++) if ((m >> p.start & 1) === sol[p.start]) { surv[len++] = m; base[blen++] = m; }
+    let revMask = 1 << p.start, count = 1, ok = true;
+    const revealed = [p.start];
+    const keepN = (a, l, c) => { let k = 0; for (let i = 0; i < l; i++) if (ev(c, a[i])) a[k++] = a[i]; return k; };
+    /* déterminé avec les rôles connus + ce petit groupe d'indices seulement ? */
+    const detSub = cl => {
+      let and = -1, or = 0, k = 0;
+      for (let i = 0; i < blen; i++) { const m = base[i]; let good = true; for (let j = 0; j < cl.length; j++) if (!ev(cl[j], m)) { good = false; break; } if (good) { and &= m; or |= m; k++; } }
+      return k ? (and | ~or) & full : 0;
+    };
+    const trivial = (c, dNew) => {
+      const L = revealed.filter(i => p.clues[i]).map(i => p.clues[i]); L.push(c);
+      for (let size = 1; size < minSup; size++) {
+        let found = false;
+        (function go(s, cur) {
+          if (found) return;
+          if (cur.length === size) { if (detSub(cur.map(i => L[i])) & dNew) found = true; return; }
+          for (let i = s; i < L.length && !found; i++) { cur.push(i); go(i + 1, cur); cur.pop(); }
+        })(0, []);
+        if (found) return true;
+      }
+      return false;
+    };
+    const choose = q => {
+      const left = n - count, enforce = minSup > 1 && count >= 3 && left > 4;
+      const fresh = pool.filter(x => !used.has(x.key));
+      const dBefore = detOf(enqProbe(surv, len, { t: 'x' }), full) & ~revMask;
+      const test = x => {
+        const r = enqProbe(surv, len, x.c); if (!r.k) return null;
+        const d = detOf(r, full) & ~revMask;
+        if (left > 0 && !d) return null;
+        const nd = d & ~dBefore;
+        if (enforce && left > 0 && nd && trivial(x.c, nd)) return null;
+        return { x, d, inf: r.k < len };
+      };
+      const good = [], sample = weighted(fresh, 40);
+      for (const x of sample) { const t = test(x); if (t) good.push(t); if (good.length >= 4) break; }
+      if (!good.length) for (const x of fresh) { if (sample.includes(x)) continue; const t = test(x); if (t) { good.push(t); if (good.length >= 3) break; } }
+      if (!good.length) { if (left > 0) return null; return (fresh[rnd(fresh.length)] || pool[0]).c; }
+      const inf = good.filter(g => g.inf), from = inf.length ? inf : good;
+      let pick = from[rnd(from.length)];
+      if (level === 3) pick = from.reduce((a, b) => (pop(b.d) < pop(a.d) ? b : a));
+      used.add(pick.x.key); len = keepN(surv, len, pick.x.c);
+      return pick.x.c;
+    };
+    p.clues[p.start] = choose(p.start);
+    if (!p.clues[p.start]) continue;
+    while (count < n) {
+      const det = detOf(enqProbe(surv, len, { t: 'x' }), full) & ~revMask;
+      if (!det) { ok = false; break; }
+      const opts = range(n).filter(i => det >> i & 1), q = opts[rnd(opts.length)];
+      revMask |= 1 << q; count++; revealed.push(q);
+      let k = 0; for (let i = 0; i < blen; i++) if ((base[i] >> q & 1) === sol[q]) base[k++] = base[i]; blen = k;
+      const c = choose(q);
+      if (!c) { ok = false; break; }
+      p.clues[q] = c;
+    }
+    if (!ok) continue;
+    prep(p); p.sup = minSup;
+    return p;
+  }
+  return null;
+}
+function deduce(p, rev, only) {
+  const n = p.n, cl = []; let fm = 0, fv = 0;
+  for (let i = 0; i < n; i++) if (rev[i]) { fm |= 1 << i; if (rev[i] === 2) fv |= 1 << i; if (!only || only.includes(i)) cl.push(p.clues[i]); }
+  let and = -1, or = 0, cnt = 0; const lim = 1 << n;
+  for (let m = 0; m < lim; m++) {
+    if ((m & fm) !== fv) continue;
+    let ok = true; for (let k = 0; k < cl.length; k++) if (!ev(cl[k], m)) { ok = false; break; }
+    if (ok) { and &= m; or |= m; cnt++; }
+  }
+  const full = lim - 1;
+  return cnt ? { det: (and | ~or) & full & ~fm, crim: and & full, cnt } : { det: 0, crim: 0, cnt: 0 };
+}
+/* quels indices suffisent pour être certain d'un suspect */
+function explain(p, rev) {
+  const base = deduce(p, rev); if (!base.det) return null;
+  const targets = shuffle(range(p.n).filter(i => base.det >> i & 1)).slice(0, 4);
+  let best = null;
+  for (const t of targets) {
+    let used = range(p.n).filter(i => rev[i]);
+    for (const i of used.slice()) { const tr = used.filter(x => x !== i); if (deduce(p, rev, tr).det >> t & 1) used = tr; }
+    if (!best || used.length < best.used.length) best = { t, used };
+  }
+  return { target: best.t, used: best.used, role: base.crim >> best.t & 1 ? 2 : 1 };
+}
+function playout(p) {
+  const rev = Array(p.n).fill(0); rev[p.start] = p.sol[p.start] ? 2 : 1;
+  for (;;) {
+    const d = deduce(p, rev);
+    if (rev.every(Boolean)) return true;
+    if (!d.det) return false;
+    const o = range(p.n).filter(i => d.det >> i & 1), q = o[rnd(o.length)];
+    rev[q] = d.crim >> q & 1 ? 2 : 1;
+    if ((rev[q] === 2) !== !!p.sol[q]) return false;
+  }
+}
+
+return { levelsOf, genClues, deduce, explain, prep, playout, JOBS, ENQ, generate, solve, next, apply, geo, regionList, logic, SIZES, bits, single, val, matchTrees };
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const S = {
+  crown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19.500h14V22H5z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7-6.200-3.600-6.200 3.600 1.400-7L2 9.400l7-.8z"/></svg>',
+  tent: '<svg viewBox="0 0 24 24"><path d="M12 4L22 20H2z" fill="#f6c92b" stroke="#14161d" stroke-width="1.500" stroke-linejoin="round"/><path d="M12 11l4 9H8z" fill="#14161d"/></svg>',
+  tree: '<svg viewBox="0 0 24 24"><rect x="10.500" y="14" width="3" height="8" fill="#6d4423"/><circle cx="12" cy="9.500" r="7.500" fill="#2f7d32"/></svg>',
+  sug: '<svg viewBox="0 0 24 24" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="11"><text x="3" y="11">5</text><text x="14" y="21">2</text><path d="M12 1v11h11" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  kuro: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h10v10H2zM12 12h10v10H12z"/><text x="14" y="11" font-size="11" font-weight="700" font-family="sans-serif">3</text></svg>',
+  mag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l7 7"/></svg>',
+  bin: '<svg viewBox="0 0 24 24" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="12"><text x="1" y="16">1</text><text x="9" y="16">=</text><text x="17" y="16">0</text></svg>'
+};
+const GAMES = {
+  queens: { name: 'Queens', h: 145, s: '24%', ico: S.crown, piece: S.crown, word: 'Reines', k: 1,
+    rules: 'Place une reine par ligne, par colonne et par zone. Deux reines ne se touchent jamais, même en diagonale.', tip: 'Touche : croix, reine, vide.', how: 'Touche : croix, puis reine, puis vide. Autour d’une reine, sur sa ligne, sa colonne et sa zone, les croix se mettent seules et partent avec elle.' },
+  stars: { name: "Bataille d'Étoiles", h: 272, s: '32%', ico: S.star, piece: S.star, word: 'Étoiles', k: 2,
+    rules: 'Place 2 étoiles par ligne, par colonne et par zone. Deux étoiles ne se touchent jamais, même en diagonale.', tip: 'Touche : croix, étoile, vide.', how: 'Touche : croix, puis étoile, puis vide. Les croix évidentes se mettent seules et partent avec l’étoile.' },
+  suguru: { name: 'Suguru', h: 210, s: '48%', ico: S.sug,
+    rules: 'Une zone de N cases contient les chiffres de 1 à N. Deux chiffres identiques ne se touchent jamais, même en diagonale.', tip: 'Touche une case, puis un chiffre. ✎ pour noter des possibilités.', how: 'Touche une case puis un chiffre. Active « Notes » pour noter des possibilités.' },
+  kuromasu: { name: 'Kuromasu', h: 45, s: '78%', ico: S.kuro,
+    rules: 'Noircis des cases. Un nombre indique combien de cases blanches il voit en ligne et en colonne, la sienne comprise. Les noires ne se touchent pas par un côté et toutes les blanches restent reliées.', tip: 'Touche : blanche, noire, vide. Le petit chiffre = cases déjà vues.', how: 'Touche : case blanche, puis noire, puis vide. Le petit chiffre montre ce que le nombre voit pour l’instant.' },
+  binary: { name: 'Binary Twist', h: 34, s: '88%', ico: S.bin,
+    rules: 'Remplis avec des 0 et des 1, autant de chaque par ligne et colonne, jamais trois identiques à la suite. = : même chiffre. × : chiffres différents.', tip: 'Touche : 0, 1, vide. Compteurs : nombre de 0 / nombre de 1.', how: 'Touche : 0, puis 1, puis vide. Les compteurs indiquent « nombre de 0 / nombre de 1 ».' },
+  tents: { name: 'Arbres et Tentes', h: 92, s: '38%', ico: S.tree, piece: S.tent,
+    rules: 'Chaque arbre a sa tente juste à côté (pas en diagonale). Les tentes ne se touchent pas. Les chiffres donnent le nombre de tentes par ligne et colonne.', tip: 'Touche : herbe, tente, vide. Glisse pour poser de l’herbe.', how: 'Touche : herbe, puis tente, puis vide. Glisse pour poser de l’herbe.' }
+};
+GAMES.clues = { name: 'Enquête', h: 350, s: '42%', ico: S.mag };
+const ENQ = [[4, 4], [4, 5], [4, 5]];
+const zoomPx = N => { const fit = Math.floor((app.clientWidth - 34) / N); return store.zoom || Math.max(24, fit); };
+const sizeText = (g, i) => g === 'clues' ? `${ENQ[i][1]}×${ENQ[i][0]}` : `${E.SIZES[g][i]}×${E.SIZES[g][i]}`;
+const LEVELS = ['Facile', 'Moyen', 'Difficile', 'Expert', 'Maître', 'Géant'];
+const KEY = 'grilles-logiques-v1';
+let store = { games: {}, level: {}, wins: {} };
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store, (k, v) => k[0] === '_' ? undefined : v)); } catch (e) { noStore = true; } };
+let noStore = false;
+try { localStorage.setItem(KEY + '-t', '1'); localStorage.removeItem(KEY + '-t'); } catch (e) { noStore = true; }
+
+const app = document.getElementById('app');
+let cur = null; /* {g, level, G(sauvegarde), sel, notes, hint, confirm, msg} */
+const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const btn = (label, fn, cls) => { const b = $('button', cls, label); b.type = 'button'; b.onclick = fn; return b; };
+const CC = ['#ff2b2b', '#e81ec8', '#ff8a00', '#14c04a', '#10c6ea', '#ffe400']; /* rouge, magenta, orange, vert, cyan, jaune */
+const PAL = [0, 6, 1, 4, 3, 2, 5]; /* ordre du menu : effacer, jaune, rouge, vert, orange, magenta, cyan */
+const TIP = 'Appui long dans un angle d’une case, puis glisse sur une couleur pour poser un repère coloré. Glisse sur ✕ ou sur la même couleur pour l’enlever.';
+const theme = g => { app.classList.remove('play'); app.classList.toggle('enq', g === 'clues'); app.style.setProperty('--h', GAMES[g].h); app.style.setProperty('--s', GAMES[g].s); };
+
+/* ---------- génération hors du fil principal ---------- */
+let worker = null;
+function generate(g, level) {
+  return new Promise(res => {
+    const local = () => setTimeout(() => res(E.generate(g, level)), 40);
+    try {
+      const src = document.getElementById('engine').textContent + ';onmessage=e=>postMessage(E.generate(e.data[0],e.data[1]))';
+      if (worker) worker.terminate();
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = e => res(e.data);
+      worker.onerror = local;
+      worker.postMessage([g, level]);
+    } catch (e) { local(); }
+  });
+}
+
+/* ---------- menu ---------- */
+function menu() {
+  cur = null; app.innerHTML = ''; app.classList.remove('enq', 'play');
+  const head = $('div'); head.append($('h1', '', 'Grilles Logiques'), $('p', 'mut', 'Des niveaux générés à l’infini. Ta partie se sauvegarde toute seule.'));
+  const tiles = $('div', 'tiles');
+  for (const [g, m] of Object.entries(GAMES)) {
+    const going = LEVELS.map((l, i) => store.games[g + (i + 1)] && !store.games[g + (i + 1)].done ? l : null).filter(Boolean);
+    const t = btn('', () => choose(g), 'tile');
+    t.style.setProperty('--h', m.h); t.style.setProperty('--s', m.s);
+    const wins = store.wins[g] || 0;
+    t.innerHTML = `<span class="ico" style="background:hsl(${m.h} ${m.s} 70%)">${m.ico}</span><b>${m.name}</b><small>${going.length ? '▶ ' + going.length + ' en cours' : wins ? wins + ' réussie' + (wins > 1 ? 's' : '') : ''}</small>`;
+    tiles.append(t);
+  }
+  app.append(head, tiles);
+  if (noStore) app.append($('p', 'mut', 'Ce navigateur bloque la sauvegarde : la progression sera perdue à la fermeture.'));
+}
+
+let chooseRules = false;
+function choose(g) {
+  cur = null; theme(g); app.innerHTML = '';
+  const m = GAMES[g], head = $('header'); head.append(btn('‹ Menu', menu), $('h2', '', m.name), btn('Règles', () => { chooseRules = !chooseRules; choose(g); }, chooseRules ? 'on' : ''));
+  app.append(head);
+  if (chooseRules) {
+    const info = $('div', 'panel'); info.append($('p', '', txt(g, 'rules')), $('p', 'mut', txt(g, 'how')));
+    app.append(info);
+  }
+  LEVELS.slice(0, E.levelsOf(g)).forEach((l, i) => {
+    const lv = i + 1, G = store.games[g + lv], N = sizeText(g, i), row = $('div', 'row s');
+    if (G && !G.done) row.append(btn(`Reprendre · ${l} ${N}`, () => open(g, lv), 'on'), btn('Nouveau niveau', function () {
+      if (this.dataset.sure) start(g, lv); else { this.dataset.sure = 1; this.textContent = 'Confirmer : effacer'; }
+    }));
+    else row.append(btn(`Jouer · ${l} ${N}`, () => start(g, lv)));
+    app.append(row);
+  });
+}
+
+async function start(g, level) {
+  theme(g); app.innerHTML = '';
+  const token = cur = { loading: true };
+  const head = $('header'); head.append(btn('‹ Menu', menu), $('h2', '', GAMES[g].name));
+  app.append(head, $('div', 'panel', 'Préparation d’une grille à solution unique…'));
+  const p = await generate(g, level);
+  if (cur !== token) return;
+  if (!p) { app.lastChild.textContent = 'La grille n’a pas pu être créée. Retourne au menu et réessaie.'; return; }
+  const n = p.N * p.N;
+  store.games[g + level] = g === 'clues' ? { p, rev: initRev(p), order: [p.start], errors: 0, done: false }
+    : { p, v: Array(n).fill(0), notes: Array(n).fill(0), cm: Array(n).fill(0), hist: [], done: false };
+  save(); open(g, level);
+}
+function open(g, level) {
+  cur = { g, level, G: store.games[g + level], sel: -1, notes: false, hint: null, confirm: false, msg: '', hl: -1 };
+  if (g === 'clues') { E.prep(cur.G.p); if (!cur.G.cm) cur.G.cm = Array(cur.G.p.n).fill(0); } else if (!cur.G.cm) cur.G.cm = Array(cur.G.p.N * cur.G.p.N).fill(0);
+  theme(g); render();
+}
+
+/* ---------- état ---------- */
+const isFixed = i => { const { g, G: { p } } = cur; return g === 'suguru' ? !!p.given[i] : g === 'binary' ? p.given[i] >= 0 : g === 'kuromasu' ? !!p.clue[i] : g === 'tents' ? !!p.tree[i] : false; };
+const snapshot = () => ({ v: cur.G.v.slice(), notes: cur.G.notes.slice(), cm: cur.G.cm ? cur.G.cm.slice() : null });
+function push(s) { const h = cur.G.hist; h.push(s); if (h.length > 200) h.shift(); }
+function changed() {
+  cur.hint = null; cur.msg = ''; cur.confirm = false;
+  const { g, G } = cur, { p, v } = G;
+  const win = p.sol.every((s, i) => {
+    if (g === 'suguru') return (p.given[i] || v[i]) === s;
+    if (g === 'binary') return (p.given[i] >= 0 ? p.given[i] : v[i] - 1) === s;
+    return (v[i] === 2) === (s === 1);
+  });
+  if (win && !G.done) { G.done = true; store.wins[g] = (store.wins[g] || 0) + 1; }
+  save(); render();
+}
+/* Queens, Étoiles : les croix sont déduites des pièces posées, elles disparaissent avec elles */
+function autoCross() {
+  const set = new Set(), { g, G: { p, v } } = cur;
+  if (g !== 'queens' && g !== 'stars') return set;
+  const k = GAMES[g].k, geo = E.geo(p.N);
+  v.forEach((x, i) => { if (x === 2) geo.nb8[i].forEach(j => set.add(j)); });
+  for (const u of [...geo.rows, ...geo.cols, ...E.regionList(p.reg)]) if (u.filter(i => v[i] === 2).length >= k) u.forEach(i => set.add(i));
+  v.forEach((x, i) => { if (x === 2) set.delete(i); });
+  return set;
+}
+function tap(i) {
+  const { g, G } = cur;
+  if (G.done) return;
+  if (g === 'suguru') { cur.sel = i; cur.hint = null; render(); return; }
+  if (isFixed(i)) return;
+  push(snapshot());
+  /* kuromasu : vide → blanche → noire → vide */
+  G.v[i] = !G.v[i] && autoCross().has(i) ? 2 : (G.v[i] + 1) % 3;
+  changed();
+}
+/* Suguru : recalcule les notes de la zone touchée par le dernier coup (et des cases voisines) */
+function zoneNotes(cells) {
+  const { G } = cur, { p } = G, geo = E.geo(p.N), R = E.regionList(p.reg), at = i => p.given[i] || G.v[i];
+  const tgt = new Set();
+  for (const c of cells) { R[p.reg[c]].forEach(j => tgt.add(j)); geo.nb8[c].forEach(j => tgt.add(j)); tgt.add(c); }
+  for (const i of tgt) {
+    if (at(i)) { G.notes[i] = 0; continue; }
+    let m = (1 << (R[p.reg[i]].length + 1)) - 2;
+    for (const j of [...geo.nb8[i], ...R[p.reg[i]]]) if (j !== i && at(j)) m &= ~(1 << at(j));
+    G.notes[i] = m;
+  }
+}
+function digit(d) {
+  const { G } = cur, i = cur.sel;
+  if (G.done || i < 0 || isFixed(i)) { cur.msg = 'Touche d’abord une case libre.'; render(); return; }
+  push(snapshot());
+  if (!d) { G.v[i] = 0; G.notes[i] = 0; }
+  else if (cur.notes) { G.v[i] = 0; G.notes[i] ^= 1 << d; }
+  else G.v[i] = G.v[i] === d ? 0 : d;
+  if (!cur.notes || !d) zoneNotes([i]);
+  changed();
+}
+function undo() {
+  const s = cur.G.hist.pop(); if (!s) return;
+  const was = cur.G.v; cur.G.v = s.v; cur.G.notes = s.notes;
+  if (cur.g === 'suguru') { const ch = s.v.map((x, i) => x !== was[i] ? i : -1).filter(i => i >= 0); if (ch.length) zoneNotes(ch); }
+  if (s.cm) cur.G.cm = s.cm; cur.G.done = false; changed();
+}
+
+/* ---------- raccourci « remplissage auto » ---------- */
+function auto() {
+  const { g, G } = cur, { p, v } = G, N = p.N, geo = E.geo(N), before = snapshot();
+  let n = 0;
+  const put = (i, x) => { if (!v[i] && !isFixed(i)) { v[i] = x; n++; return true; } return false; };
+  if (g === 'queens' || g === 'stars') {
+    /* les croix évidentes sont déjà automatiques : on ajoute celles que la logique impose */
+    const d = domain(), A = autoCross();
+    for (let k = 0; k < 40; k++) {
+      const s = E.next(g, p, d, 1);
+      if (!s || s.contra) break;
+      if (s.set.some(([i, m]) => !v[i] && E.single(d[i] & m) && E.val(d[i] & m) === 1)) break;
+      for (const [i, m] of s.set) if (!v[i] && !A.has(i) && (d[i] & m) === 1) put(i, 1);
+      E.apply(d, s);
+    }
+  } else if (g === 'tents') {
+    v.forEach((x, i) => { if (!geo.nb4[i].some(j => p.tree[j])) put(i, 1); if (x === 2) geo.nb8[i].forEach(j => put(j, 1)); });
+    for (let k = 0; k < N; k++) for (const [u, need] of [[geo.rows[k], p.rows[k]], [geo.cols[k], p.cols[k]]])
+      if (need >= 0 && u.filter(i => v[i] === 2).length >= need) u.forEach(i => put(i, 1));
+  } else if (g === 'suguru') {
+    const R = E.regionList(p.reg), at = i => p.given[i] || v[i];
+    for (let i = 0; i < N * N; i++) {
+      if (at(i)) continue;
+      let m = (1 << (R[p.reg[i]].length + 1)) - 2;
+      for (const j of [...geo.nb8[i], ...R[p.reg[i]]]) if (j !== i && at(j)) m &= ~(1 << at(j));
+      if (G.notes[i] !== m) { G.notes[i] = m; n++; }
+    }
+  } else if (g === 'binary') {
+    /* un seul passage, à partir de ce qui est déjà posé : pas de réaction en chaîne */
+    const was = p.given.map((x, i) => x >= 0 ? x : v[i] - 1);
+    const other = (i, x) => put(i, 2 - x);
+    for (const [a, b, eq] of p.marks) for (const [x, y] of [[a, b], [b, a]]) if (was[x] >= 0 && was[y] < 0) put(y, (eq ? was[x] : 1 - was[x]) + 1);
+    for (const u of [...geo.rows, ...geo.cols]) {
+      for (let k = 0; k + 2 < N; k++) {
+        const t = u.slice(k, k + 3), empty = t.filter(i => was[i] < 0), full = t.filter(i => was[i] >= 0);
+        if (empty.length === 1 && was[full[0]] === was[full[1]]) other(empty[0], was[full[0]]);
+      }
+      for (let x = 0; x < 2; x++) if (u.filter(i => was[i] === x).length === N / 2) u.forEach(i => { if (was[i] < 0) other(i, x); });
+    }
+  } else {
+    /* un seul passage, pour ne pas résoudre la grille à ta place */
+    const was = v.slice();
+    was.forEach((x, i) => { if (x === 2) geo.nb4[i].forEach(j => put(j, 1)); });
+    p.clue.forEach((c, i) => {
+      if (!c) return;
+      const ends = []; let seen = 1;
+      for (const ray of geo.rays[i]) {
+        let a = 0; while (a < ray.length && (p.clue[ray[a]] || was[ray[a]] === 1)) a++;
+        seen += a; if (a < ray.length && !was[ray[a]]) ends.push(ray[a]);
+      }
+      if (seen === c) ends.forEach(j => put(j, 2));
+    });
+  }
+  if (n) { push(before); changed(); }
+  else { cur.hint = null; cur.msg = 'Rien d’évident à remplir pour l’instant. Essaie « Indice ».'; render(); }
+}
+
+/* ---------- indices ---------- */
+function domain() {
+  const { g, G } = cur, { p, v } = G, d = E.logic[g].init(p);
+  v.forEach((x, i) => { if (x && !isFixed(i)) d[i] &= g === 'suguru' ? 1 << x : 1 << (x - 1); });
+  autoCross().forEach(i => { if (!v[i]) d[i] &= 1; });
+  return d;
+}
+const toUser = (g, val) => g === 'suguru' ? val : val + 1;
+function wrongCells() {
+  const { g, G } = cur, { p, v, notes } = G;
+  return v.map((x, i) => {
+    if (isFixed(i)) return -1;
+    if (g === 'suguru') return (x && x !== p.sol[i]) || (!x && notes[i] && !(notes[i] >> p.sol[i] & 1)) ? i : -1;
+    return x && x !== toUser(g, p.sol[i]) ? i : -1;
+  }).filter(i => i >= 0);
+}
+function hint() {
+  const { g, G } = cur, { p, v, notes } = G;
+  cur.msg = '';
+  if (G.done) return;
+  const bad = wrongCells();
+  if (bad.length) {
+    cur.hint = { stage: 2, focus: [], moves: bad.map(i => ({ i, x: 0, label: '!' })), fix: true,
+      why: bad.length > 1 ? `${bad.length} cases sont fausses. Corrige-les avant de continuer.` : 'Cette case est fausse. Corrige-la avant de continuer.' };
+    return render();
+  }
+  const d = domain(), autoSet = autoCross();
+  let silent = 0;
+  for (let k = 0; k < 600; k++) {
+    const s = E.next(g, p, d, 3);
+    if (!s || s.contra) break;
+    const moves = [];
+    for (const [i, m] of s.set) {
+      if (isFixed(i) || v[i] || autoSet.has(i)) continue;
+      const left = d[i] & m;
+      if (E.single(left)) moves.push({ i, x: toUser(g, E.val(left)) });
+      else if (g === 'suguru' && (notes[i] & ~m)) moves.push({ i, x: 0, drop: notes[i] & ~m });
+    }
+    if (moves.length) {
+      const deep = g === 'suguru' && silent;
+      cur.hint = { stage: 1, moves, focus: deep ? moves.map(m => m.i) : s.focus,
+        why: deep ? 'En éliminant les chiffres déjà pris par la zone et les cases voisines, la case entourée se débloque.' : (silent ? 'Après quelques éliminations : ' : '') + s.why };
+      return render();
+    }
+    if (!E.apply(d, s)) break;
+    silent++;
+  }
+  const i = v.findIndex((x, k) => !isFixed(k) && x !== toUser(g, p.sol[k]) && (g === 'suguru' || g === 'binary' || p.sol[k] === 1));
+  if (i >= 0) cur.hint = { stage: 2, focus: [], moves: [{ i, x: toUser(g, p.sol[i]) }], why: 'Aucune règle simple ne s’applique à partir de ce qui est posé (une note ou un chiffre est peut-être faux). Voici une case sûre pour repartir.' };
+  render();
+}
+function playHint() {
+  const { G } = cur, h = cur.hint;
+  push(snapshot());
+  for (const m of h.moves) {
+    if (h.fix) { G.v[m.i] = 0; G.notes[m.i] = 0; }
+    else if (m.drop) G.notes[m.i] &= ~m.drop;
+    else G.v[m.i] = m.x;
+  }
+  changed();
+}
+function symbol(g, x) {
+  if (g === 'queens' || g === 'stars') return x === 2 ? GAMES[g].piece : '✕';
+  if (g === 'tents') return x === 2 ? S.tent : 'herbe';
+  if (g === 'kuromasu') return x === 2 ? '■' : '□';
+  if (g === 'binary') return String(x - 1);
+  return String(x);
+}
+
+/* ---------- conflits visibles ---------- */
+function conflicts() {
+  const { g, G: { p, v } } = cur, N = p.N, geo = E.geo(N), bad = new Set(), badMarks = new Set();
+  if (g === 'queens' || g === 'stars') {
+    v.forEach((x, i) => { if (x === 2 && geo.nb8[i].some(j => v[j] === 2)) bad.add(i); });
+    for (const u of [...geo.rows, ...geo.cols, ...E.regionList(p.reg)]) { const on = u.filter(i => v[i] === 2); if (on.length > GAMES[g].k) on.forEach(i => bad.add(i)); }
+  } else if (g === 'tents') {
+    v.forEach((x, i) => { if (x === 2 && (geo.nb8[i].some(j => v[j] === 2) || !geo.nb4[i].some(j => p.tree[j]))) bad.add(i); });
+  } else if (g === 'kuromasu') {
+    v.forEach((x, i) => { if (x === 2 && geo.nb4[i].some(j => v[j] === 2)) bad.add(i); });
+  } else if (g === 'suguru') {
+    const R = E.regionList(p.reg), at = i => p.given[i] || v[i];
+    for (let i = 0; i < N * N; i++) if (at(i) && [...geo.nb8[i], ...R[p.reg[i]]].some(j => j !== i && at(j) === at(i))) bad.add(i);
+  } else {
+    const at = i => p.given[i] >= 0 ? p.given[i] : v[i] - 1;
+    for (const u of [...geo.rows, ...geo.cols]) for (let k = 0; k + 2 < N; k++) {
+      const t = u.slice(k, k + 3);
+      if (at(t[0]) >= 0 && t.every(i => at(i) === at(t[0]))) t.forEach(i => bad.add(i));
+    }
+    p.marks.forEach(([a, b, eq], k) => { if (at(a) >= 0 && at(b) >= 0 && (at(a) === at(b)) !== !!eq) badMarks.add(k); });
+  }
+  return { bad, badMarks };
+}
+
+/* ---------- affichage ---------- */
+function zoneShades(p) {
+  const R = E.regionList(p.reg), geo = E.geo(p.N), col = [];
+  R.forEach((cells, z) => {
+    const used = new Set(cells.flatMap(i => geo.nb8[i]).map(j => col[p.reg[j]]));
+    const free = [0, 1, 2, 3].filter(c => !used.has(c));
+    col[z] = free.length ? free[z % free.length] : z % 4;
+  });
+  return col;
+}
+/* Arbres et tentes : liens certains tente ↔ arbre (aucun doute avec un autre arbre) */
+function tentLinks() {
+  const { p, v } = cur.G, geo = E.geo(p.N), link = new Map(), claimed = new Set();
+  const tents = v.map((x, i) => x === 2 ? i : -1).filter(i => i >= 0);
+  for (let more = true; more;) {
+    more = false;
+    for (const t of tents) {
+      if (link.has(t)) continue;
+      const c = geo.nb4[t].filter(j => p.tree[j] && !claimed.has(j));
+      if (c.length === 1 && !tents.some(u => u !== t && !link.has(u) && geo.nb4[u].includes(c[0]) && geo.nb4[u].filter(j => p.tree[j] && !claimed.has(j)).length === 1)) { link.set(t, c[0]); claimed.add(c[0]); more = true; }
+    }
+  }
+  return link;
+}
+function board() {
+  const { g, G: { p, v, notes }, hint: h } = cur, N = p.N, geo = E.geo(N), { bad, badMarks } = conflicts();
+  const auto = autoCross();
+  const links = g === 'tents' ? tentLinks() : new Map(), treeLink = new Map();
+  links.forEach((tr, t) => treeLink.set(tr, t));
+  const dirOf = (a, b) => b === a - N ? 'up' : b === a + N ? 'down' : b === a - 1 ? 'left' : 'right';
+  const side = g === 'queens' || g === 'stars' || g === 'tents' || g === 'binary';
+  const el = $('div', 'board');
+  el.dataset.side = side ? '1' : '0';
+  el.style.gridTemplateColumns = (side ? '28px ' : '') + `repeat(${N},var(--cell))`;
+  const counter = (line, k, isRow) => {
+    const c = $('div', 'cnt'); let txt, cls = '';
+    if (g === 'binary') {
+      const at = i => p.given[i] >= 0 ? p.given[i] : v[i] - 1;
+      const z = line.filter(i => at(i) === 0).length, o = line.filter(i => at(i) === 1).length;
+      txt = `${z}/${o}`; if (z > N / 2 || o > N / 2) cls = 'bad'; else if (z + o === N) cls = 'ok';
+    } else {
+      const need = g === 'tents' ? (isRow ? p.rows[k] : p.cols[k]) : GAMES[g].k;
+      const on = line.filter(i => v[i] === 2).length;
+      if (need < 0) { txt = on ? String(on) : ''; cls = 'free'; } else txt = `${on}/${need}`;
+      if (need < 0) {} else if (on > need) cls = 'bad'; else if (on === need) cls = 'ok';
+    }
+    c.className = 'cnt ' + cls; c.textContent = txt;
+    c.setAttribute('aria-label', (isRow ? 'Ligne ' : 'Colonne ') + (k + 1) + ' : ' + txt);
+    if (!isRow) c.style.height = '20px';
+    return c;
+  };
+  if (side) { el.append($('div')); geo.cols.forEach((l, k) => el.append(counter(l, k, false))); }
+  const shades = p.reg ? zoneShades(p) : null;
+  for (let i = 0; i < N * N; i++) {
+    const r = i / N | 0, c = i % N;
+    if (side && !c) el.append(counter(geo.rows[r], r, true));
+    const b = $('button', 'c'); b.type = 'button'; b.dataset.i = i;
+    let html = '', label = 'vide';
+    if (shades) {
+      b.classList.add('z' + shades[p.reg[i]]);
+      const w = (cond, edge) => edge ? '2px' : cond ? '1.5px' : '0';
+      b.dataset.edge = [w(r && p.reg[i - N] !== p.reg[i], !r), w(c < N - 1 && p.reg[i + 1] !== p.reg[i], c === N - 1), w(r < N - 1 && p.reg[i + N] !== p.reg[i], r === N - 1), w(c && p.reg[i - 1] !== p.reg[i], !c)].join(' ');
+    }
+    if (g === 'queens' || g === 'stars') {
+      if (v[i] === 1) { html = '<span class="x">✕</span>'; label = 'croix'; }
+      else if (!v[i] && auto.has(i)) { html = '<span class="x auto">✕</span>'; label = 'croix automatique'; }
+      if (v[i] === 2) { html = GAMES[g].piece; label = GAMES[g].word; }
+    } else if (g === 'tents') {
+      if (p.tree[i]) { html = S.tree; label = 'arbre'; }
+      else if (v[i] === 1) { b.classList.add('grass'); label = 'herbe'; }
+      else if (v[i] === 2) { html = S.tent; label = 'tente'; }
+    } else if (g === 'kuromasu') {
+      if (p.clue[i]) {
+        b.classList.add('fixed');
+        let seen = 1, sure = 1;
+        for (const ray of geo.rays[i]) {
+          let a = 0; while (a < ray.length && v[ray[a]] !== 2) a++; seen += a;
+          let s = 0; while (s < ray.length && (p.clue[ray[s]] || v[ray[s]] === 1)) s++; sure += s;
+        }
+        const n = p.clue[i], cls = seen < n || sure > n ? 'over' : sure === n ? 'good' : '';
+        html = `<span class="${cls}">${n}</span><span class="seen">${seen}</span>`; label = 'nombre ' + n;
+      } else if (v[i] === 2) { b.classList.add('black'); label = 'noire'; }
+      else if (v[i] === 1) { b.classList.add('white'); label = 'blanche'; }
+    } else if (g === 'binary') {
+      const x = p.given[i] >= 0 ? p.given[i] : v[i] - 1;
+      if (x >= 0) { html = String(x); label = html; if (p.given[i] < 0) b.classList.add('mine'); else b.classList.add('fixed'); }
+      p.marks.forEach(([a, z, eq], k) => { if (a === i) html += `<span class="mark ${z === a + 1 ? 'r' : 'd'}${badMarks.has(k) ? ' bad' : ''}">${eq ? '=' : '×'}</span>`; });
+    } else {
+      const x = p.given[i] || v[i];
+      if (x) { html = String(x); label = html; if (!p.given[i]) b.classList.add('mine'); }
+      else if (notes[i]) { label = 'notes ' + E.bits(notes[i]).join(' '); html = '<span class="notes">' + [1, 2, 3, 4, 5].map(d => `<span>${notes[i] >> d & 1 ? d : ''}</span>`).join('') + '</span>'; }
+      if (cur.sel === i) b.classList.add('sel');
+    }
+    if (bad.has(i)) b.classList.add('err');
+    if (h) {
+      if (h.focus.includes(i)) b.classList.add('focus');
+      const m = h.stage === 2 && h.moves.find(m => m.i === i);
+      if (m) {
+        b.classList.add('target');
+        if (!h.fix) html += `<span class="ghost">${m.drop ? '−' + E.bits(m.drop).join('') : m.x === 1 && g === 'tents' ? '<span style="position:absolute;inset:18%;border-radius:50%;background:#4f9a4c"></span>' : symbol(g, m.x)}</span>`;
+      }
+    }
+    b.innerHTML = html;
+    if (links.has(i)) { const d = $('i', 'lk ' + dirOf(i, links.get(i))); b.append(d); }
+    if (treeLink.has(i)) { const d = $('i', 'lk ' + dirOf(i, treeLink.get(i))); b.append(d); }
+    if (b.dataset.edge) { const e = $('i', 'edge'); e.style.borderWidth = b.dataset.edge; b.append(e); }
+    b.setAttribute('aria-label', `Ligne ${r + 1}, colonne ${c + 1} : ${label}`);
+    b.onclick = ev => { if (ev.detail === 0) tap(i); };
+    el.append(b);
+  }
+  return el;
+}
+/* toucher et glisser */
+const PAINT = ['queens', 'stars', 'tents', 'kuromasu'];
+let drag = null, pal = null, pinch = null; const ptrs = new Map();
+const cellAt = ev => { const e = document.elementFromPoint(ev.clientX, ev.clientY); const c = e && e.closest('.c,.pc'); return c ? +c.dataset.i : -1; };
+/* angle touché : 0 haut-gauche, 1 haut-droite, 2 bas-gauche, 3 bas-droite, -1 ailleurs */
+function cornerAt(ev) {
+  const e = document.elementFromPoint(ev.clientX, ev.clientY), c = e && e.closest('.c,.pc'); if (!c) return -1;
+  const r = c.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  const x = fx < 0.4 ? 0 : fx > 0.6 ? 1 : -1, y = fy < 0.4 ? 0 : fy > 0.6 ? 1 : -1;
+  return x < 0 || y < 0 ? -1 : y * 2 + x;
+}
+function openPal(i, corner, ev) {
+  const el = $('div', 'pal'); pal = { i, corner, el, sel: -1 };
+  for (const c of PAL) { const w = $('div', 'sw'); w.dataset.c = c; if (c) w.style.background = CC[c - 1]; else w.textContent = '✕'; el.append(w); }
+  document.body.append(el);
+  const w = el.offsetWidth, h = el.offsetHeight, right = ev.clientX + 34 + w < innerWidth - 6;
+  el.classList.add(right ? 'toR' : 'toL');
+  el.style.left = (right ? ev.clientX + 34 : ev.clientX - 34 - w) + 'px';
+  el.style.top = Math.max(6, Math.min(innerHeight - h - 6, ev.clientY - h / 2)) + 'px';
+  const ar = $('i', 'arw'); ar.style.top = Math.max(10, Math.min(h - 10, ev.clientY - parseFloat(el.style.top))) + 'px'; el.append(ar);
+  try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+}
+function closePal() { if (pal) pal.el.remove(); pal = null; }
+function setCorner(i, corner, c) {
+  const G = cur.G, old = G.cm[i] >> 3 * corner & 7, clues = cur.g === 'clues';
+  if (!clues) push(snapshot());
+  G.cm[i] = (G.cm[i] & ~(7 << 3 * corner)) | ((c === old ? 0 : c) << 3 * corner);
+  window._nc = Date.now();
+  save(); clues ? renderClues() : render();
+}
+function pointer(el) {
+  el.oncontextmenu = ev => ev.preventDefault();
+  el.onpointerdown = ev => {
+    if (ev.button) return;
+    const now = Date.now();
+    for (const [k, v] of ptrs) if (now - (v.t || 0) > 4000) ptrs.delete(k);
+    if (!ptrs.size) { pinch = null; }
+    ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: now });
+    try { app.setPointerCapture(ev.pointerId); } catch (e) {}
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()]; if (drag && drag.timer) clearTimeout(drag.timer);
+      drag = null; closePal(); const vp = document.querySelector('.vp');
+      pinch = PAINT.includes(cur.g) ? { pan: true, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, sl: vp.scrollLeft, st: vp.scrollTop } : { d: Math.hypot(a.x - b.x, a.y - b.y), z: zOf() }; return;
+    }
+    const i = cellAt(ev); if (i < 0 && !cur.panMode) return;
+    ev.preventDefault();
+    drag = { first: i, painting: false, snap: snapshot(), x: ev.clientX, y: ev.clientY, timer: 0, sl: el.scrollLeft, st: el.scrollTop, vp: el };
+    const corner = i >= 0 && cur.g === 'clues' ? cornerAt(ev) : -1;
+    if (corner >= 0) drag.timer = setTimeout(() => { if (drag && !drag.painting) { drag.long = true; openPal(i, corner, ev); } }, 380);
+    if (el.hasPointerCapture && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+  };
+}
+document.addEventListener('selectstart', ev => { if (pal || drag) ev.preventDefault(); });
+document.addEventListener('touchmove', ev => { if (pal) ev.preventDefault(); }, { passive: false });
+document.addEventListener('pointermove', ev => {
+  if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: Date.now() });
+  if (pinch) {
+    if (ptrs.size >= 2 && pinch.pan) { const [a, b] = [...ptrs.values()], vp = document.querySelector('.vp'); vp.scrollLeft = pinch.sl - ((a.x + b.x) / 2 - pinch.x); vp.scrollTop = pinch.st - ((a.y + b.y) / 2 - pinch.y); cur.pan = { l: vp.scrollLeft, t: vp.scrollTop }; }
+    else if (ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, true); }
+    return;
+  }
+  if (pal) {
+    const e = document.elementFromPoint(ev.clientX, ev.clientY), w = e && e.closest('.sw');
+    pal.sel = w ? +w.dataset.c : -1;
+    [...pal.el.children].forEach(x => x.classList.toggle('on', x === w));
+    return;
+  }
+  if (drag && drag.timer && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 12) { clearTimeout(drag.timer); drag.timer = 0; }
+  if (drag && cur && cur.panMode && !drag.painting && !PAINT.includes(cur.g)) {
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (drag.pan || Math.hypot(dx, dy) > 8) {
+      drag.pan = true; if (drag.timer) { clearTimeout(drag.timer); drag.timer = 0; }
+      drag.vp.scrollLeft = drag.sl - dx; drag.vp.scrollTop = drag.st - dy;
+      cur.pan = { l: drag.vp.scrollLeft, t: drag.vp.scrollTop };
+    }
+    return;
+  }
+  if (!drag || !cur || !cur.G || cur.G.done || !PAINT.includes(cur.g)) return;
+  const i = cellAt(ev);
+  if (i < 0 || (!drag.painting && i === drag.first)) return;
+  let n = 0;
+  const paint = k => { if (!cur.G.v[k] && !isFixed(k)) { cur.G.v[k] = 1; n++; } };
+  if (!drag.painting) { drag.painting = true; push(drag.snap); paint(drag.first); }
+  paint(i);
+  if (n) changed();
+});
+document.addEventListener('pointerup', ev => {
+  ptrs.delete(ev.pointerId);
+  if (pinch) { if (ptrs.size < 2) { pinch = null; save(); } drag = null; return; }
+  if (drag && drag.timer) clearTimeout(drag.timer);
+  if (pal) { const { i, corner, sel } = pal; closePal(); drag = null; window._nc = Date.now(); if (sel >= 0) setCorner(i, corner, sel); return; }
+  if (drag && !drag.painting && !drag.pan && drag.first >= 0 && cur && cur.G && cur.g !== 'clues' && cellAt(ev) === drag.first) tap(drag.first);
+  drag = null;
+});
+document.addEventListener('lostpointercapture', ev => { if (drag && !drag.painting && !pal) return; });
+document.addEventListener('pointercancel', ev => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; if (drag && drag.timer) clearTimeout(drag.timer); closePal(); drag = null; });
+document.addEventListener('keydown', ev => {
+  if (!cur || cur.g !== 'suguru') return;
+  if (/^[1-5]$/.test(ev.key)) digit(+ev.key);
+  else if (ev.key === 'Backspace' || ev.key === 'Delete') digit(0);
+});
+
+const MINCELL = 20, ZMAX = 3;
+const zOf = () => Math.max(1, Math.min(ZMAX, cur.G.z || 1));
+/* la grille prend toute la place disponible ; zoom = facteur relatif (1 = grille entière) ; on se déplace en restant appuyé */
+function fit(vp, bd, wrap) {
+  const N = cur.G.p.N, side = bd.dataset.side === '1', W = vp.clientWidth, H = vp.clientHeight;
+  const fitCell = Math.floor(Math.min((W - (side ? 28 : 0)) / N, (H - (side ? 20 : 0)) / N, 110));
+  cur.base = Math.max(MINCELL, fitCell);
+  cur.fitCell = fitCell;
+  const cell = Math.max(8, Math.min(96, Math.round(cur.base * zOf())));
+  bd.style.setProperty('--cell', cell + 'px');
+  cur.panMode = bd.scrollWidth > W + 1 || bd.scrollHeight > H + 1;
+  vp.classList.toggle('pan', cur.panMode);
+  if (cur.pan) { vp.scrollLeft = cur.pan.l; vp.scrollTop = cur.pan.t; }
+}
+/* zoom en conservant le centre de ce qu'on regarde */
+function setZoom(z, live) {
+  const vp = document.querySelector('.vp'), bd = vp && vp.firstChild; if (!vp) return;
+  z = Math.max(1, Math.min(ZMAX, z));
+  const fx = (vp.scrollLeft + vp.clientWidth / 2) / Math.max(1, vp.scrollWidth), fy = (vp.scrollTop + vp.clientHeight / 2) / Math.max(1, vp.scrollHeight);
+  cur.G.z = z;
+  bd.style.setProperty('--cell', Math.max(8, Math.min(96, Math.round(cur.base * z))) + 'px');
+  vp.scrollLeft = fx * vp.scrollWidth - vp.clientWidth / 2; vp.scrollTop = fy * vp.scrollHeight - vp.clientHeight / 2;
+  cur.pan = { l: vp.scrollLeft, t: vp.scrollTop };
+  cur.panMode = bd.scrollWidth > vp.clientWidth + 1 || bd.scrollHeight > vp.clientHeight + 1;
+  vp.classList.toggle('pan', cur.panMode);
+  if (!live) save();
+}
+function sheet() {
+  const { g, level, G } = cur, m = GAMES[g], s = $('div', 'sheet');
+  s.append($('h2', '', m.name), $('p', '', m.rules), $('p', 'mut', m.how));
+  const row = $('div', 'row s');
+  row.append(btn(cur.confirm === 'r' ? 'Confirmer l’effacement' : 'Recommencer', () => {
+    if (cur.confirm !== 'r') { cur.confirm = 'r'; return render(); }
+    cur.more = false; push(snapshot()); G.v.fill(0); G.notes.fill(0); if (G.cm) G.cm.fill(0); G.done = false; changed();
+  }), btn(cur.confirm === 'n' ? 'Confirmer : changer' : 'Nouveau niveau', () => {
+    if (!G.done && G.hist.length && cur.confirm !== 'n') { cur.confirm = 'n'; return render(); }
+    cur.more = false; start(g, level);
+  }));
+  s.append(row, btn('Fermer', () => { cur.more = false; cur.confirm = false; render(); }, 'on'));
+  return s;
+}
+function render() {
+  app.classList.add('play');
+  if (cur.g === 'clues') return renderClues();
+  const { g, level, G, hint: h } = cur, m = GAMES[g], p = G.p, N = p.N;
+  const old = document.querySelector('.vp'); if (old && cur.g !== 'clues') cur.pan = { l: old.scrollLeft, t: old.scrollTop };
+  app.innerHTML = '';
+  const head = $('header'); head.append(btn('‹ Menu', menu), $('h2', '', m.name), $('span', 'mut', `${LEVELS[level - 1]} ${N}×${N}`));
+  const chips = $('div', 'chips'), chip = t => chips.append($('span', 'chip', t));
+  const on = G.v.filter(x => x === 2).length;
+  if (g === 'queens' || g === 'stars') chip(`${m.word} ${on}/${N * m.k}`);
+  else if (g === 'tents') { const t = p.tree.filter(Boolean).length; chip(`Tentes ${on}/${t}`); }
+  else if (g === 'kuromasu') chip(`Cases noires ${on}`);
+  else {
+    const filled = p.sol.filter((_, i) => g === 'binary' ? p.given[i] >= 0 || G.v[i] : p.given[i] || G.v[i]).length;
+    chip(`Remplies ${filled}/${p.sol.length}`);
+  }
+  const zb = $('div', 'zoomb'); zb.append(btn('−', () => setZoom(zOf() / 1.25), 'ic'), btn('+', () => setZoom(zOf() * 1.25), 'ic')); chips.append(zb);
+  const wrap = $('div', 'vpw'), vp = $('div', 'vp'), bd = board(), msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
+  vp.append(bd); wrap.append(vp);
+  app.append(head, chips, wrap, msg);
+  if (g === 'suguru') {
+    const pad = $('div', 'row s'), R = E.regionList(p.reg);
+    for (let d = 1; d <= 5; d++) {
+      const left = R.filter(r => r.length >= d).length - p.sol.filter((_, i) => (p.given[i] || G.v[i]) === d).length;
+      pad.append(btn(`<b>${d}</b><i>reste ${left}</i>`, () => digit(d), 'dg'));
+    }
+    pad.append(btn(cur.notes ? '✎ oui' : '✎ non', () => { cur.notes = !cur.notes; render(); }, cur.notes ? 'on' : ''), btn('⌫', () => digit(0)));
+    app.append(pad);
+  }
+  const tools = $('div', 'row s'), more = btn('⋯', () => { cur.more = !cur.more; cur.confirm = false; render(); }, 'ic');
+  if (h) {
+    if (h.stage === 1) tools.append(btn('Montrer le coup', () => { h.stage = 2; render(); }, 'on'));
+    else tools.append(btn(h.fix ? 'Effacer les erreurs' : 'Jouer ce coup', playHint, 'on'));
+    tools.append(btn('Fermer', () => { cur.hint = null; render(); }));
+  } else if (G.done) tools.append(btn('Niveau suivant', () => start(g, level), 'on'), more);
+  else {
+    const u = btn('Annuler', undo); u.disabled = !G.hist.length;
+    tools.append(u, btn('Indice', hint, 'on'), ...(g === 'binary' ? [] : [btn(g === 'suguru' ? 'Notes auto' : 'Remplir auto', auto)]), more);
+  }
+  app.append(tools);
+  fit(vp, bd, wrap); pointer(vp);
+  if (cur.more) wrap.append(sheet());
+  if (h) { msg.classList.add('h'); msg.textContent = h.why; }
+  else if (G.done) { msg.classList.add('win'); msg.textContent = 'Niveau réussi ! Bravo.'; }
+  else msg.textContent = cur.msg || (cur.panMode ? (PAINT.includes(g) ? 'Déplace la grille avec deux doigts. Zoom avec − et +.' : 'Maintiens et fais glisser pour déplacer la grille. Pince ou utilise − et + pour zoomer.') : m.tip);
+}
+window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if (cur && cur.G) render(); }, 150); });
+/* ---------- Enquête ---------- */
+const lang = () => store.lang === 'en' ? 'en' : 'fr';
+const COLS = 'ABCDEFGH';
+const TX = {
+  fr: {
+    name: 'Enquête',
+    rules: 'Chaque personne est innocente ou coupable. Une personne déjà identifiée te donne un indice vrai. Touche un suspect dont tu es absolument certain du rôle : pas de pari, une réponse qui ne se déduit pas encore compte comme une erreur. Les voisins sont les cases autour d’une personne, diagonales comprises. Les personnes de même métier forment toujours un groupe d’un seul tenant (cases reliées par un côté).',
+    how: 'Touche une personne, puis choisis Innocent ou Coupable. Les indices s’accumulent dans la liste.',
+    ask: n => `Que sais-tu de ${n} ?`, inn: g => g === 'f' ? 'innocente' : 'innocent', cri: () => 'coupable',
+    unsure: 'Pas encore certain : plusieurs possibilités restent compatibles avec les indices. Cherche un autre suspect.',
+    wrong: 'Ce n’est pas le bon rôle : ce suspect est l’inverse.', ok: 'Exact, indice débloqué !',
+    h1: 'Les indices entourés suffisent pour être certain du rôle d’un suspect. Cherche lequel.',
+    h2: (n, r) => `${n} est ${r}.`, show: 'Montrer le suspect', place: 'Le placer', close: 'Fermer', cancel: 'Annuler',
+    tip: 'Touche un suspect dont tu es sûr du rôle. Touche une carte déjà identifiée pour lire son indice en entier.', rulesBtn: 'Règles',
+    hint: 'Indice', again: 'Rejouer', fresh: 'Nouvelle enquête', sure: 'Confirmer', clues: 'Indices', errors: 'Erreurs', found: 'Identifiés',
+    win: 'Enquête résolue !', winErr: e => e ? `Avec ${e} erreur${e > 1 ? 's' : ''}.` : 'Sans aucune erreur.', empty: 'Aucun suspect certain pour l’instant.'
+  },
+  en: {
+    name: 'Investigation',
+    rules: 'Everyone is either innocent or a criminal. Each identified person gives you a true clue. Tap a suspect whose role you are absolutely sure of: no guessing, an answer that cannot be deduced yet counts as a mistake. Neighbors are the cells around a person, diagonals included. People with the same profession always form one connected group (cells linked by a side).',
+    how: 'Tap a person, then choose Innocent or Criminal. Clues pile up in the list.',
+    ask: n => `What do you know about ${n}?`, inn: () => 'innocent', cri: () => 'criminal',
+    unsure: 'Not certain yet: several possibilities still fit the clues. Look for another suspect.',
+    wrong: 'Wrong role: this suspect is the opposite.', ok: 'Correct, clue unlocked!',
+    h1: 'The circled clues are enough to be certain about one suspect. Find which.',
+    h2: (n, r) => `${n} is ${r}.`, show: 'Show the suspect', place: 'Place it', close: 'Close', cancel: 'Cancel',
+    tip: 'Tap a suspect whose role you are sure of. Tap an identified card to read its clue in full.', rulesBtn: 'Rules',
+    hint: 'Hint', again: 'Restart', fresh: 'New case', sure: 'Confirm', clues: 'Clues', errors: 'Mistakes', found: 'Identified',
+    win: 'Case solved!', winErr: e => e ? `With ${e} mistake${e > 1 ? 's' : ''}.` : 'With no mistakes.', empty: 'No certain suspect right now.'
+  }
+};
+TX.fr.k = 'fr'; TX.en.k = 'en';
+GAMES.clues.rules = TX.fr.rules; GAMES.clues.how = TX.fr.how;
+const txt = (g, k) => g === 'clues' ? TX[lang()][k] : GAMES[g][k];
+const initRev = p => { const r = Array(p.n).fill(0); r[p.start] = p.sol[p.start] ? 2 : 1; return r; };
+const roleName = (role, g) => role === 2 ? TX[lang()].cri() : TX[lang()].inn(g);
+const strip = s => s.replace(/<[^>]+>/g, '');
+const B = s => `<b>${s}</b>`;
+/* vocabulaire commun aux deux types d'énoncés */
+function cv(c, p) {
+  const fr = lang() === 'fr', P = i => B(p.people[i].name), r = c.r === 0 ? 0 : 1;
+  const role = (n, pl) => fr ? (r ? 'coupable' : 'innocent') + (pl === false ? '' : 's') : (r ? 'criminal' : 'innocent') + (pl === false ? '' : 's');
+  const where = (k, a) => k === 'row' ? (fr ? `dans la ligne ${a + 1}` : `in row ${a + 1}`)
+    : k === 'col' ? (fr ? `dans la colonne ${COLS[a]}` : `in column ${COLS[a]}`)
+    : k === 'nb' ? (fr ? `voisins de ${P(a)}` : `neighbors of ${P(a)}`)
+    : k === 'left' ? (fr ? `à gauche de ${P(a)}` : `to the left of ${P(a)}`)
+    : k === 'right' ? (fr ? `à droite de ${P(a)}` : `to the right of ${P(a)}`)
+    : k === 'up' ? (fr ? `au-dessus de ${P(a)}` : `above ${P(a)}`)
+    : k === 'down' ? (fr ? `en dessous de ${P(a)}` : `below ${P(a)}`)
+    : k === 'edge' ? (fr ? 'sur les bords de la grille' : 'on the edges of the grid')
+    : (fr ? `parmi les ${B(E.JOBS[a][1])}` : `among the ${B(E.JOBS[a][3])}`);
+  const among = (k, a) => k === 'nb' ? where(k, a) : where(k, a);
+  return { fr, P, r, role, where: among };
+}
+function clueText(c, p) {
+  const { fr, P, r, role, where } = cv(c, p), n = c.n, plu = n > 1;
+  switch (c.t) {
+    case 'cnt': { const wp = (c.k === 'nb' ? (fr ? 'parmi les ' : 'among the ') : '') + where(c.k, c.a), all = n === c.s.length;
+      return fr ? (n === 0 ? `Aucun ${role(0, false)} ${wp}.` : all ? `Tous sont ${role()} ${wp}.` : `Exactement ${n} ${role(0, plu)} ${wp}.`)
+        : (n === 0 ? `No ${role(0, false)} ${wp}.` : all ? `Everyone is ${role(0, false)} ${wp}.` : `Exactly ${n} ${role(0, plu)} ${wp}.`); }
+    case 'atl': return fr ? `Au moins un ${role(0, false)} ${c.k === 'nb' ? 'parmi les ' : ''}${where(c.k, c.a)}.` : `At least one ${role(0, false)} ${c.k === 'nb' ? 'among the ' : ''}${where(c.k, c.a)}.`;
+    case 'par': return fr ? `Nombre ${c.odd ? 'impair' : 'pair'} de ${role()} ${c.k === 'nb' ? 'parmi les ' : ''}${where(c.k, c.a)}.` : `${c.odd ? 'Odd' : 'Even'} number of ${role()} ${c.k === 'nb' ? 'among the ' : ''}${where(c.k, c.a)}.`;
+    case 'one': return fr ? `${P(c.p)} est l’un des ${n} ${role()} ${c.k === 'nb' ? 'parmi les ' : ''}${where(c.k, c.a)}.` : `${P(c.p)} is one of the ${n} ${role()} ${c.k === 'nb' ? 'among the ' : ''}${where(c.k, c.a)}.`;
+    case 'onl': { const L = c.lk === 'row' ? (fr ? 'ligne' : 'row') : (fr ? 'colonne' : 'column');
+      return fr ? (c.k === 1 ? `Une seule ${L} a exactement ${c.n} ${role(0, c.n > 1)}.` : `Exactement ${c.k} ${L}s ont ${c.n} ${role(0, c.n > 1)}.`)
+        : (c.k === 1 ? `Only one ${L} has exactly ${c.n} ${role(0, c.n > 1)}.` : `Exactly ${c.k} ${L}s have ${c.n} ${role(0, c.n > 1)}.`); }
+    case 'cn': return fr ? `Exactement ${c.n} des ${c.a} ${role()} voisins de ${P(c.x)} sont aussi voisins de ${P(c.y)}.` : `Exactly ${c.n} of ${P(c.x)}’s ${c.a} ${role()} neighbors also neighbor ${P(c.y)}.`;
+    case 'cmp': return fr ? `Il y a plus de coupables ${where(c.k, c.a)} que ${where(c.kb, c.b)}.` : `There are more criminals ${where(c.k, c.a)} than ${where(c.kb, c.b)}.`;
+    case 'con': return fr ? `Les ${role()} ${where(c.k, c.a)} sont tous côte à côte.` : `The ${role()} ${where(c.k, c.a)} are all next to each other.`;
+    case 'rel': return fr ? `${P(c.a)} et ${P(c.b)} ${c.same ? 'ont le même rôle' : 'n’ont pas le même rôle'}.` : `${P(c.a)} and ${P(c.b)} ${c.same ? 'have the same role' : 'have different roles'}.`;
+  }
+  return '';
+}
+/* personnes citées ou concernées par un indice */
+function clueWho(c, p) {
+  const s = new Set(c.s || []); [c.a, c.b, c.p, c.x, c.y].forEach((x, k) => { if (x !== undefined && (c.t === 'rel' || (k === 0 && ['nb','left','right','up','down'].includes(c.k)) || k >= 2)) s.add(x); });
+  if (c.t === 'onl') (c.L || []).forEach(l => l.forEach(x => s.add(x)));
+  return s;
+}
+function guess(role) {
+  const { G } = cur, p = G.p, i = cur.sel, T = TX[lang()]; cur.hint = null;
+  const d = E.deduce(p, G.rev);
+  if (!(d.det >> i & 1)) { G.errors++; cur.msg = T.unsure; cur.sel = -1; }
+  else if ((d.crim >> i & 1 ? 2 : 1) !== role) { G.errors++; cur.msg = T.wrong; cur.sel = -1; }
+  else reveal(i, role, T.ok);
+  save(); renderClues();
+}
+function reveal(i, role, msg) {
+  const { G } = cur; if (G.cm) G.cm[i] = 0; G.rev[i] = role; G.order.push(i); cur.msg = msg; cur.sel = -1; cur.hint = null;
+  if (G.rev.every(Boolean) && !G.done) { G.done = true; store.wins.clues = (store.wins.clues || 0) + 1; }
+}
+function clueHint() {
+  const { G } = cur, ex = E.explain(G.p, G.rev), T = TX[lang()];
+  cur.sel = -1; cur.hl = -1;
+  if (!ex) { cur.hint = null; cur.msg = T.empty; } else { cur.hint = Object.assign({ stage: 1 }, ex); cur.msg = ''; }
+  renderClues();
+}
+function shortClue(c, p) {
+  const { fr, P, r, role, where } = cv(c, p), n = c.n, R = r ? (fr ? 'coup.' : 'crim.') : (fr ? 'inn.' : 'inn.');
+  const w = (k, a) => k === 'row' ? (fr ? `L${a + 1}` : `R${a + 1}`) : k === 'col' ? `C${COLS[a]}`
+    : k === 'nb' ? `${fr ? 'Voisins' : 'Nbrs'} ${P(a)}` : k === 'edge' ? (fr ? 'Bords' : 'Edges')
+    : ['left', 'right', 'up', 'down'].includes(k) ? `${{ left: '←', right: '→', up: '↑', down: '↓' }[k]} ${P(a)}` : B(fr ? E.JOBS[a][1] : E.JOBS[a][3]);
+  switch (c.t) {
+    case 'cnt': return `${w(c.k, c.a)} : ${n} ${R}`;
+    case 'atl': return `${w(c.k, c.a)} : ≥1 ${R}`;
+    case 'par': return `${w(c.k, c.a)} : ${fr ? (c.odd ? 'impair' : 'pair') : (c.odd ? 'odd' : 'even')} ${R}`;
+    case 'one': return `${P(c.p)} ${fr ? 'parmi' : 'of'} ${n} ${R} ${w(c.k, c.a)}`;
+    case 'onl': return fr ? `${c.k === 1 ? '1 seule' : c.k} ${c.lk === 'row' ? 'ligne' : 'col.'} à ${c.n} ${R}` : `${c.k} ${c.lk === 'row' ? 'row' : 'col.'} with ${c.n} ${R}`;
+    case 'cn': return `${P(c.x)} → ${P(c.y)} : ${c.n}/${c.a} ${R}`;
+    case 'cmp': return `${w(c.k, c.a)} > ${w(c.kb, c.b)}`;
+    case 'con': return `${w(c.k, c.a)} : ${R} ${fr ? 'collés' : 'adjacent'}`;
+    case 'rel': return `${P(c.a)} ${c.same ? '=' : '≠'} ${P(c.b)}`;
+  }
+  return '';
+}
+function renderClues() {
+  app.classList.add('play');
+  const { G, level, hint: h } = cur, p = G.p, T = TX[lang()], n = p.n, fr = lang() === 'fr';
+  app.innerHTML = '';
+  const head = $('header');
+  head.append(btn('‹ Menu', menu), $('h2', '', T.name), btn(fr ? 'EN' : 'FR', () => { store.lang = fr ? 'en' : 'fr'; save(); renderClues(); }, 'lang'));
+  const chips = $('div', 'chips');
+  chips.append($('span', 'chip', `${T.found} ${G.rev.filter(Boolean).length}/${n}`), $('span', 'chip', `${T.errors} ${G.errors}`), $('span', 'chip', `${LEVELS[level - 1]} ${p.C}×${p.R}`));
+  const grid = $('div', 'pgrid'); grid.style.setProperty('--cols', p.C); grid.style.setProperty('--rows', p.R);
+  grid.append($('div'));
+  for (let c = 0; c < p.C; c++) grid.append($('div', 'axis', COLS[c]));
+  for (let r = 0; r < p.R; r++) {
+    grid.append($('div', 'axis', String(r + 1)));
+    for (let c = 0; c < p.C; c++) {
+      const i = r * p.C + c, ppl = p.people[i], role = G.rev[i], b = $('button', 'pc'); b.type = 'button';
+      const gray = !!(G.gray && G.gray[i]), conc = cur.hl >= 0 && !(G.gray && G.gray[cur.hl]) && G.rev[cur.hl] && clueWho(p.clues[cur.hl], p).has(i);
+      b.innerHTML = `<span class="nm">${ppl.name}</span><span class="jb">${fr ? E.JOBS[ppl.job][0] : E.JOBS[ppl.job][2]}</span>`
+        + (role ? `<span class="tag">${role === 2 ? '✗' : '✓'} ${roleName(role, ppl.g)}</span><span class="cl">${clueText(p.clues[i], p)}</span>` : '');
+      if (gray) b.classList.add('gray'); if (conc) b.classList.add('conc');
+      b.dataset.i = i;
+      const cmv = G.cm ? G.cm[i] : 0;
+      if (cmv) for (let q = 0; q < 4; q++) { const cc = cmv >> 3 * q & 7; if (cc) { const t = $('i', 'corner k' + q); t.style.background = CC[cc - 1]; b.append(t); } }
+      if (role) b.classList.add(role === 2 ? 'cri' : 'inn');
+      if (cur.sel === i) b.classList.add('sel');
+      if (cur.hl === i) b.classList.add('hl');
+      if (h && h.stage === 1 && h.used.includes(i)) b.classList.add('src');
+      if (h && h.stage === 2 && h.target === i) b.classList.add('target');
+      b.setAttribute('aria-label', `${ppl.name}, ${COLS[c]}${r + 1}${role ? ', ' + roleName(role, ppl.g) + ', ' + strip(clueText(p.clues[i], p)) : ''}`);
+      b.onclick = () => { if (Date.now() - (window._nc || 0) < 450) return; if (role) { if (!G.gray) G.gray = []; G.gray[i] = G.gray[i] ? 0 : 1; cur.hl = G.gray[i] ? (cur.hl === i ? -1 : cur.hl) : i; save(); } else if (!G.done) { cur.sel = i; cur.msg = ''; cur.hl = -1; } renderClues(); };
+      grid.append(b);
+    }
+  }
+  grid.oncontextmenu = ev => ev.preventDefault();
+  grid.onpointerdown = ev => {
+    if (ev.button) return;
+    const i = cellAt(ev), corner = i >= 0 ? cornerAt(ev) : -1; if (corner < 0) return;
+    drag = { first: i, painting: true, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { if (drag) openPal(i, corner, ev); }, 380) };
+  };
+  /* un seul panneau d'information, toujours à la même place */
+  const box = $('div', 'panel info'); box.setAttribute('role', 'status');
+  const row = $('div', 'row s');
+  if (h) {
+    box.classList.add('h'); const t = p.people[h.target];
+    box.append($('p', '', h.stage === 1 ? T.h1 : T.h2(t.name, roleName(h.role, t.g))));
+    if (h.stage === 1) row.append(btn(T.show, () => { h.stage = 2; renderClues(); }, 'on'));
+    else row.append(btn(T.place, () => { reveal(h.target, h.role, T.ok); save(); renderClues(); }, 'on'));
+    row.append(btn(T.close, () => { cur.hint = null; renderClues(); }));
+  } else if (G.done) {
+    box.classList.add('win');
+    box.append($('p', '', `${T.win} ${T.winErr(G.errors)}`));
+    row.append(btn(T.fresh, () => start('clues', level), 'on'));
+  } else if (cur.hl >= 0 && G.rev[cur.hl]) {
+    const ppl = p.people[cur.hl];
+    { const q = $('p'); q.innerHTML = `${B(ppl.name)} (${roleName(G.rev[cur.hl], ppl.g)}) : ${clueText(p.clues[cur.hl], p)}`; box.append(q); }
+  } else box.append($('p', cur.msg ? '' : 'mut', cur.msg || T.tip));
+  if (row.children.length) box.append(row);
+  const tools = $('div', 'row s');
+  tools.append(btn(T.hint, clueHint, 'on'),
+    btn(cur.confirm === 'r' ? T.sure : T.again, () => {
+      if (cur.confirm !== 'r') { cur.confirm = 'r'; return renderClues(); }
+      cur.confirm = false; G.rev = initRev(p); G.gray = []; G.order = [p.start]; G.errors = 0; G.done = false; cur.hint = null; cur.sel = -1; cur.msg = ''; cur.hl = -1; save(); renderClues();
+    }),
+    btn(cur.confirm === 'n' ? T.sure : T.fresh, () => {
+      if (!G.done && cur.confirm !== 'n') { cur.confirm = 'n'; return renderClues(); }
+      start('clues', level);
+    }),
+    btn(T.rulesBtn, () => { cur.rules = !cur.rules; renderClues(); }, cur.rules ? 'on' : ''));
+  app.append(head, chips, grid, box, tools);
+  if (cur.sel >= 0 && !G.done && !h) {
+    const ppl = p.people[cur.sel], up = x => x.replace(/^./, c => c.toUpperCase());
+    const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => { cur.sel = -1; renderClues(); }, 'ic');
+    x.setAttribute('aria-label', T.cancel); x.className = 'popx';
+    card.append(x, $('p', '', (cur.msg ? cur.msg + ' ' : '') + T.ask(ppl.name)));
+    const rr = $('div', 'row s'); rr.append(btn(up(T.inn(ppl.g)), () => guess(1)), btn(up(T.cri()), () => guess(2))); card.append(rr);
+    ov.onclick = e => { if (e.target === ov) { cur.sel = -1; renderClues(); } };
+    ov.append(card); app.append(ov);
+  }
+  if (cur.rules) { const r = $('div', 'panel'); r.append($('p', '', T.rules), $('p', 'mut', T.how)); app.append(r); }
+}
+
+menu();
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
