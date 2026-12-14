@@ -97,18 +97,20 @@ header h2{flex:1;min-width:0}
 .sw{width:40px;height:34px;border-radius:10px;display:grid;place-items:center;font:700 16px var(--fb);color:var(--fg);background:var(--bg);border:2px solid var(--thin);transition:transform .08s}
 .sw.on{transform:scale(1.3);border-color:var(--fg)}
 #app.enq{gap:6px;padding-block:4px 8px}
-body:has(#app.enq){padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+body:has(#app.enq){padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#app.enq>header,#app.enq>.chips,#app.enq>.panel,#app.enq>.row{margin-inline:6px}
+#app.enq .pgrid{margin:0}
 .pop{position:fixed;inset:0;z-index:40;background:#0006;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .popc{position:relative;width:100%;max-width:420px;background:var(--card);border-radius:18px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 30px #0007}
 .popc p{font-size:15px;font-weight:600;padding-right:36px}
 .popx{position:absolute;right:8px;top:8px;width:34px;height:34px;padding:0;border-radius:50%}
-#app.enq .pgrid{gap:4px}
+#app.enq .pgrid{gap:3px}
 #app.enq .chips{gap:6px}
 .pc{justify-content:flex-start;min-height:0;padding:5px 2px;gap:0}
 #app.enq .pgrid{flex:1;min-height:0;grid-template-columns:14px repeat(var(--cols),minmax(0,1fr));grid-template-rows:14px repeat(var(--rows),minmax(0,1fr))}
 #app.enq .pc{min-height:0;-webkit-touch-callout:none}
 .pc,.pgrid,.pal{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#app.enq .pc .cl{font-size:clamp(8px,2.3vw,10px);line-height:1.12}
+#app.enq .pc .cl{font-size:clamp(8.5px,2.45vw,11px);line-height:1.15}
 .pc .nm{font-size:13px}.pc .jb{font-size:10px}.pc .tag{font-size:10px;margin-top:1px}
 .pc.gray .cl,.pc.gray .tag{opacity:.45}.pc.gray .cl b{font-weight:400}.pc .cl b{font-weight:800}.pc.conc .nm,.pc.conc .jb{font-weight:800}.pc.conc{box-shadow:inset 0 0 0 2px var(--accent,#5bc0eb)}
 .pc .cl{font:500 9.5px/1.15 var(--fb);margin-top:3px;overflow-wrap:anywhere;opacity:.9}
@@ -849,7 +851,7 @@ function generate(game, level) {
 /* ---------- Enquête (façon Clues by Sam) ---------- */
 const NAMES = [['Léa','f'],['Hugo','m'],['Emma','f'],['Louis','m'],['Jade','f'],['Noah','m'],['Alice','f'],['Adam','m'],['Chloé','f'],['Lucas','m'],['Zoé','f'],['Paul','m'],['Inès','f'],['Marc','m'],['Nina','f'],['Tom','m'],['Sarah','f'],['Max','m'],['Clara','f'],['Éric','m'],['Rose','f'],['Yann','m'],['Anna','f'],['Théo','m'],['Lola','f'],['Jules','m']];
 const JOBS = [['Policier','Policiers','Cop','Cops'],['Juge','Juges','Judge','Judges'],['Médecin','Médecins','Doctor','Doctors'],['Boulanger','Boulangers','Baker','Bakers'],['Peintre','Peintres','Painter','Painters'],['Professeur','Professeurs','Teacher','Teachers'],['Cuisinier','Cuisiniers','Chef','Chefs'],['Fermier','Fermiers','Farmer','Farmers']];
-const ENQ = [[4, 4], [4, 5], [4, 5]]; /* lignes, colonnes */
+const ENQ = [[5, 4], [5, 4], [5, 4]]; /* lignes, colonnes */
 const MINSUP = [1, 2, 2]; /* nombre d'indices qu'il faut combiner au minimum (après les premiers coups) */
 const pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
 const maskOf = s => (s || []).reduce((m, i) => m | 1 << i, 0);
@@ -1019,6 +1021,34 @@ function genClues(level) {
     }
     if (!ok) continue;
     prep(p); p.sup = minSup;
+    /* retire les indices inutiles : une phrase sans information les remplace (le minimum d'indications pour réussir) */
+    if (Date.now() - t0 < 20000) {
+      const lim = 1 << n, W = lim >> 5, B = [];
+      const bits = i => { const a = new Uint32Array(W), c = p.clues[i]; for (let m = 0; m < lim; m++) if (ev(c, m)) a[m >> 5] |= 1 << (m & 31); return a; };
+      const ok = skip => {
+        let fm = 1 << p.start, fv = sol[p.start] << p.start, rv = [p.start];
+        const have = new Set(rv);
+        for (;;) {
+          const cl = rv.filter(i => !skip.has(i)).map(i => B[i] || (B[i] = bits(i)));
+          let and = -1, or = 0, cnt = 0;
+          for (let w = 0; w < W; w++) {
+            let x = 0xffffffff; for (let k = 0; k < cl.length; k++) x &= cl[k][w];
+            if (!x) continue;
+            for (let b = 0; b < 32; b++) if (x >>> b & 1) { const m = w << 5 | b; if ((m & fm) === fv) { and &= m; or |= m; cnt++; } }
+          }
+          if (!cnt) return false;
+          const det = (and | ~or) & full & ~fm; if (!det) return false;
+          for (let i = 0; i < n; i++) if (det >> i & 1) { fm |= 1 << i; if (and >> i & 1) fv |= 1 << i; rv.push(i); have.add(i); }
+          if (have.size === n) return true;
+        }
+      };
+      const skip = new Set(); let timeUp = false;
+      for (const i of shuffle(range(n))) {
+        if (Date.now() - t0 > 24000) { timeUp = true; break; }
+        skip.add(i); if (!ok(skip)) skip.delete(i);
+      }
+      skip.forEach(i => { p.clues[i] = { t: 'fl', k: rnd(8) }; });
+    }
     return p;
   }
   return null;
@@ -1090,7 +1120,7 @@ const GAMES = {
     rules: 'Chaque arbre a sa tente juste à côté (pas en diagonale). Les tentes ne se touchent pas. Les chiffres donnent le nombre de tentes par ligne et colonne.', tip: 'Touche : herbe, tente, vide. Glisse pour poser de l’herbe.', how: 'Touche : herbe, puis tente, puis vide. Glisse pour poser de l’herbe.' }
 };
 GAMES.clues = { name: 'Enquête', h: 350, s: '42%', ico: S.mag };
-const ENQ = [[4, 4], [4, 5], [4, 5]];
+const ENQ = [[5, 4], [5, 4], [5, 4]];
 const zoomPx = N => { const fit = Math.floor((app.clientWidth - 34) / N); return store.zoom || Math.max(24, fit); };
 const sizeText = (g, i) => g === 'clues' ? `${ENQ[i][1]}×${ENQ[i][0]}` : `${E.SIZES[g][i]}×${E.SIZES[g][i]}`;
 const LEVELS = ['Facile', 'Moyen', 'Difficile', 'Expert', 'Maître', 'Géant'];
@@ -1519,8 +1549,8 @@ function cornerAt(ev) {
   return x < 0 || y < 0 ? -1 : y * 2 + x;
 }
 function openPal(i, corner, ev) {
-  const el = $('div', 'pal'); pal = { i, corner, el, sel: -1 };
-  for (const c of PAL) { const w = $('div', 'sw'); w.dataset.c = c; if (c) w.style.background = CC[c - 1]; else w.textContent = '✕'; el.append(w); }
+  const el = $('div', 'pal'), last = store.lastColor || -1; pal = { i, corner, el, sel: last };
+  for (const c of PAL) { const w = $('div', 'sw'); w.dataset.c = c; if (c) w.style.background = CC[c - 1]; else w.textContent = '✕'; if (c === last) w.classList.add('on'); el.append(w); }
   document.body.append(el);
   const w = el.offsetWidth, h = el.offsetHeight, right = ev.clientX + 34 + w < innerWidth - 6;
   el.classList.add(right ? 'toR' : 'toL');
@@ -1534,7 +1564,7 @@ function setCorner(i, corner, c) {
   const G = cur.G, old = G.cm[i] >> 3 * corner & 7, clues = cur.g === 'clues';
   if (!clues) push(snapshot());
   G.cm[i] = (G.cm[i] & ~(7 << 3 * corner)) | ((c === old ? 0 : c) << 3 * corner);
-  window._nc = Date.now();
+  window._nc = Date.now(); if (c > 0) store.lastColor = c;
   save(); clues ? renderClues() : render();
 }
 function pointer(el) {
@@ -1570,8 +1600,9 @@ document.addEventListener('pointermove', ev => {
   }
   if (pal) {
     const e = document.elementFromPoint(ev.clientX, ev.clientY), w = e && e.closest('.sw');
-    pal.sel = w ? +w.dataset.c : -1;
-    [...pal.el.children].forEach(x => x.classList.toggle('on', x === w));
+    const last = store.lastColor || -1;
+    pal.sel = w ? +w.dataset.c : last;
+    [...pal.el.children].forEach(x => x.classList.toggle('on', w ? x === w : +x.dataset.c === last));
     return;
   }
   if (drag && drag.timer && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 12) { clearTimeout(drag.timer); drag.timer = 0; }
@@ -1751,7 +1782,10 @@ function cv(c, p) {
   const among = (k, a) => k === 'nb' ? where(k, a) : where(k, a);
   return { fr, P, r, role, where: among };
 }
+const FILL = [['Je n’ai rien à déclarer.', 'Belle journée, non ?', 'Je passais par là.', 'Pas de commentaire.', 'Je ne sais rien de plus.', 'Je suis plutôt timide.', 'Il fait beau aujourd’hui.', 'Je connais bien le quartier.'],
+  ['I have nothing to say.', 'Nice day, isn’t it?', 'I was just passing by.', 'No comment.', 'I don’t know any more.', 'I’m rather shy.', 'The weather is nice.', 'I know the area well.']];
 function clueText(c, p) {
+  if (c.t === 'fl') return FILL[lang() === 'fr' ? 0 : 1][c.k % 8];
   const { fr, P, r, role, where } = cv(c, p), n = c.n, plu = n > 1;
   switch (c.t) {
     case 'cnt': { const wp = (c.k === 'nb' ? (fr ? 'parmi les ' : 'among the ') : '') + where(c.k, c.a), all = n === c.s.length;
@@ -1795,6 +1829,7 @@ function clueHint() {
   renderClues();
 }
 function shortClue(c, p) {
+  if (c.t === 'fl') return FILL[lang() === 'fr' ? 0 : 1][c.k % 8];
   const { fr, P, r, role, where } = cv(c, p), n = c.n, R = r ? (fr ? 'coup.' : 'crim.') : (fr ? 'inn.' : 'inn.');
   const w = (k, a) => k === 'row' ? (fr ? `L${a + 1}` : `R${a + 1}`) : k === 'col' ? `C${COLS[a]}`
     : k === 'nb' ? `${fr ? 'Voisins' : 'Nbrs'} ${P(a)}` : k === 'edge' ? (fr ? 'Bords' : 'Edges')
