@@ -112,7 +112,10 @@ body:has(#app.enq){padding-left:env(safe-area-inset-left,0px);padding-right:env(
 .pc,.pgrid,.pal{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app.enq .pc .cl{font-size:clamp(8.5px,2.45vw,11px);line-height:1.15}
 .pc .nm{font-size:13px}.pc .jb{font-size:10px}.pc .tag{font-size:10px;margin-top:1px}
-.pc.gray .cl,.pc.gray .tag{opacity:.45}.pc.gray .cl b{font-weight:400}.pc .cl b{font-weight:800}.pc.conc .nm,.pc.conc .jb{font-weight:800}.pc.conc{box-shadow:inset 0 0 0 2px var(--accent,#5bc0eb)}
+.pc.gray .cl{opacity:.4}.pc .cl b{font-weight:inherit}.pc.conc .nm,.pc.conc .jb{font-weight:800}
+.pc .nm,.pc .jb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;flex:none}
+#app.enq>.panel.info{flex:none;height:46px;overflow:hidden}
+#app.enq>.panel.info p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pc .cl{font:500 9.5px/1.15 var(--fb);margin-top:3px;overflow-wrap:anywhere;opacity:.9}
 .pc.hl{outline:2px solid var(--fg)}
 .panel.info{min-height:0;justify-content:center;padding:6px 10px;gap:6px}
@@ -1864,7 +1867,7 @@ function renderClues() {
       const i = r * p.C + c, ppl = p.people[i], role = G.rev[i], b = $('button', 'pc'); b.type = 'button';
       const gray = !!(G.gray && G.gray[i]), conc = cur.hl >= 0 && !(G.gray && G.gray[cur.hl]) && G.rev[cur.hl] && clueWho(p.clues[cur.hl], p).has(i);
       b.innerHTML = `<span class="nm">${ppl.name}</span><span class="jb">${fr ? E.JOBS[ppl.job][0] : E.JOBS[ppl.job][2]}</span>`
-        + (role ? `<span class="tag">${role === 2 ? '✗' : '✓'} ${roleName(role, ppl.g)}</span><span class="cl">${clueText(p.clues[i], p)}</span>` : '');
+        + (role ? `<span class="cl">${clueText(p.clues[i], p)}</span>` : '');
       if (gray) b.classList.add('gray'); if (conc) b.classList.add('conc');
       b.dataset.i = i;
       const cmv = G.cm ? G.cm[i] : 0;
