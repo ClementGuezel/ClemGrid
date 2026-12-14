@@ -151,6 +151,18 @@ body:has(main.play){padding-left:max(4px,env(safe-area-inset-left,0px));padding-
 .board .mark{width:calc(var(--cell)*.4);height:calc(var(--cell)*.4);font-size:calc(var(--cell)*.3);line-height:calc(var(--cell)*.4)}
 .board .mark.r{right:calc(var(--cell)*-.2);top:calc(50% - var(--cell)*.2)}
 .board .mark.d{bottom:calc(var(--cell)*-.2);left:calc(50% - var(--cell)*.2)}
+.chip.pr{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:400px){.chip.pr{display:none}}
+.chips .pz{width:34px;height:26px;padding:0;border-radius:14px;font-size:13px}
+.vpw.paused .vp{visibility:hidden}
+.pausev{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--card);border-radius:8px;z-index:5;font:700 22px var(--fd)}
+#app.enq .pgrid{position:relative}
+#app.enq .pgrid.hid .pc,#app.enq .pgrid.hid .axis{visibility:hidden}
+.recap{display:grid;gap:3px;width:min(230px,72%);margin:0 auto}
+.rc{display:block;aspect-ratio:1;border-radius:3px}.rc.circ{border-radius:50%}.rc.g{background:#3fa34d}.rc.y{background:#f2d03b}.rc.o{background:#f28c28}.rc.fx{opacity:.35}
+.rsum{display:flex;justify-content:center;gap:18px;font:700 15px var(--fb);font-variant-numeric:tabular-nums}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:12px;color:var(--mut)}
+.lg .rc{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px;aspect-ratio:auto}
 </style>
 <main id="app"></main>
 <script id="engine">
@@ -1161,6 +1173,7 @@ function generate(g, level) {
 
 /* ---------- menu ---------- */
 function menu() {
+  if (cur && cur.G && cur.G.p) save();
   cur = null; app.innerHTML = ''; app.classList.remove('enq', 'play');
   const head = $('div'); head.append($('h1', '', 'Grilles Logiques'), $('p', 'mut', 'Des niveaux générés à l’infini. Ta partie se sauvegarde toute seule.'));
   const tiles = $('div', 'tiles');
@@ -1211,6 +1224,8 @@ async function start(g, level) {
 function open(g, level) {
   cur = { g, level, G: store.games[g + level], sel: -1, notes: false, hint: null, confirm: false, msg: '', hl: -1 };
   if (g === 'clues') { E.prep(cur.G.p); if (!cur.G.cm) cur.G.cm = Array(cur.G.p.n).fill(0); } else if (!cur.G.cm) cur.G.cm = Array(cur.G.p.N * cur.G.p.N).fill(0);
+  cur.last = Date.now();
+  if (g !== 'clues') { const s = st(); cur.pw = new Set(wrongCells().filter(i => cur.G.v[i] && s.mis[i])); cur.et = {}; }
   theme(g); render();
 }
 
@@ -1226,7 +1241,8 @@ function changed() {
     if (g === 'binary') return (p.given[i] >= 0 ? p.given[i] : v[i] - 1) === s;
     return (v[i] === 2) === (s === 1);
   });
-  if (win && !G.done) { G.done = true; store.wins[g] = (store.wins[g] || 0) + 1; }
+  if (win && !G.done) { G.done = true; cur.recap = true; store.wins[g] = (store.wins[g] || 0) + 1; }
+  trackErrors();
   save(); render();
 }
 /* Queens, Étoiles : les croix sont déduites des pièces posées, elles disparaissent avec elles */
@@ -1261,6 +1277,12 @@ function zoneNotes(cells) {
     G.notes[i] = m;
   }
 }
+/* Suguru : après une saisie, on retire seulement ce chiffre des notes de la zone et des cases voisines */
+function dropNote(i, d) {
+  const { G } = cur, { p } = G, geo = E.geo(p.N), R = E.regionList(p.reg);
+  G.notes[i] = 0;
+  for (const j of new Set([...R[p.reg[i]], ...geo.nb8[i]])) if (j !== i) G.notes[j] &= ~(1 << d);
+}
 function digit(d) {
   const { G } = cur, i = cur.sel;
   if (G.done || i < 0 || isFixed(i)) { cur.msg = 'Touche d’abord une case libre.'; render(); return; }
@@ -1268,14 +1290,13 @@ function digit(d) {
   if (!d) { G.v[i] = 0; G.notes[i] = 0; }
   else if (cur.notes) { G.v[i] = 0; G.notes[i] ^= 1 << d; }
   else G.v[i] = G.v[i] === d ? 0 : d;
-  if (!cur.notes || !d) zoneNotes([i]);
+  if (!cur.notes && d && G.v[i] === d) dropNote(i, d);
   changed();
 }
 function undo() {
   const s = cur.G.hist.pop(); if (!s) return;
   const was = cur.G.v; cur.G.v = s.v; cur.G.notes = s.notes;
-  if (cur.g === 'suguru') { const ch = s.v.map((x, i) => x !== was[i] ? i : -1).filter(i => i >= 0); if (ch.length) zoneNotes(ch); }
-  if (s.cm) cur.G.cm = s.cm; cur.G.done = false; changed();
+  if (s.cm) cur.G.cm = s.cm; cur.G.done = false; cur.recap = false; changed();
 }
 
 /* ---------- raccourci « remplissage auto » ---------- */
@@ -1355,6 +1376,7 @@ function hint() {
   const { g, G } = cur, { p, v, notes } = G;
   cur.msg = '';
   if (G.done) return;
+  st().hints++;
   const bad = wrongCells();
   if (bad.length) {
     cur.hint = { stage: 2, focus: [], moves: bad.map(i => ({ i, x: 0, label: '!' })), fix: true,
@@ -1375,6 +1397,7 @@ function hint() {
     }
     if (moves.length) {
       const deep = g === 'suguru' && silent;
+      markHint(moves.map(m => m.i), 1);
       cur.hint = { stage: 1, moves, focus: deep ? moves.map(m => m.i) : s.focus,
         why: deep ? 'En éliminant les chiffres déjà pris par la zone et les cases voisines, la case entourée se débloque.' : (silent ? 'Après quelques éliminations : ' : '') + s.why };
       return render();
@@ -1383,6 +1406,7 @@ function hint() {
     silent++;
   }
   const i = v.findIndex((x, k) => !isFixed(k) && x !== toUser(g, p.sol[k]) && (g === 'suguru' || g === 'binary' || p.sol[k] === 1));
+  if (i >= 0) markHint([i], 2);
   if (i >= 0) cur.hint = { stage: 2, focus: [], moves: [{ i, x: toUser(g, p.sol[i]) }], why: 'Aucune règle simple ne s’applique à partir de ce qui est posé (une note ou un chiffre est peut-être faux). Voici une case sûre pour repartir.' };
   render();
 }
@@ -1682,7 +1706,7 @@ function sheet() {
   const row = $('div', 'row s');
   row.append(btn(cur.confirm === 'r' ? 'Confirmer l’effacement' : 'Recommencer', () => {
     if (cur.confirm !== 'r') { cur.confirm = 'r'; return render(); }
-    cur.more = false; push(snapshot()); G.v.fill(0); G.notes.fill(0); if (G.cm) G.cm.fill(0); G.done = false; changed();
+    cur.more = false; push(snapshot()); G.v.fill(0); G.notes.fill(0); if (G.cm) G.cm.fill(0); G.done = false; G.st = newSt(); cur.pw = new Set(); cur.last = Date.now(); changed();
   }), btn(cur.confirm === 'n' ? 'Confirmer : changer' : 'Nouveau niveau', () => {
     if (!G.done && G.hist.length && cur.confirm !== 'n') { cur.confirm = 'n'; return render(); }
     cur.more = false; start(g, level);
@@ -1690,6 +1714,67 @@ function sheet() {
   s.append(row, btn('Fermer', () => { cur.more = false; cur.confirm = false; render(); }, 'on'));
   return s;
 }
+/* ---------- chrono, compteurs, pause, récapitulatif ---------- */
+const newSt = () => ({ t: 0, errs: 0, hints: 0, mis: {}, hs: {} });
+const st = () => cur.G.st || (cur.G.st = newSt());
+const mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const errCount = () => cur.g === 'clues' ? cur.G.errors : st().errs;
+function refreshChips() {
+  if (!cur || !cur.G) return;
+  document.querySelectorAll('.tm').forEach(e => e.textContent = '⏱ ' + mmss(st().t));
+  document.querySelectorAll('.ce').forEach(e => e.textContent = '✗ ' + errCount());
+  document.querySelectorAll('.ch').forEach(e => e.textContent = '💡 ' + st().hints);
+}
+function togglePause() { cur.paused = !cur.paused; cur.last = Date.now(); cur.hint = null; cur.sel = -1; save(); cur.g === 'clues' ? renderClues() : render(); }
+function statChips(chips) {
+  chips.append($('span', 'chip tm', '⏱ ' + mmss(st().t)), $('span', 'chip ce', '✗ ' + errCount()), $('span', 'chip ch', '💡 ' + st().hints));
+  if (!cur.G.done) chips.append(btn(cur.paused ? '▶' : '⏸', togglePause, 'ic pz'));
+}
+setInterval(() => {
+  if (!cur || !cur.G || !cur.G.p) return;
+  const now = Date.now();
+  if (cur.G.done || cur.paused || document.hidden) { cur.last = now; return; }
+  st().t += Math.min(2000, now - (cur.last || now)); cur.last = now;
+  document.querySelectorAll('.tm').forEach(e => e.textContent = '⏱ ' + mmss(st().t));
+  if (now - (cur.saved || 0) > 8000) { cur.saved = now; save(); }
+}, 500);
+document.addEventListener('visibilitychange', () => { if (cur) cur.last = Date.now(); if (document.hidden && cur && cur.G) save(); });
+const markHint = (cells, stage) => { const s = st(); cells.forEach(i => { s.hs[i] = Math.max(s.hs[i] || 0, stage); }); };
+/* une erreur = une case encore fausse 1,2 s après la pose (les appuis successifs d'un cycle ne comptent pas) */
+function trackErrors() {
+  const me = cur, G = me.G, s = st();
+  if (!me.pw) { me.pw = new Set(); me.et = {}; }
+  const wrong = new Set(wrongCells().filter(i => G.v[i]));
+  me.pw.forEach(i => { if (!wrong.has(i)) me.pw.delete(i); });
+  for (const k of Object.keys(me.et)) if (!wrong.has(+k)) { clearTimeout(me.et[k]); delete me.et[k]; }
+  wrong.forEach(i => {
+    if (me.pw.has(i) || me.et[i]) return;
+    const mark = G.v[i];
+    me.et[i] = setTimeout(() => {
+      delete me.et[i];
+      if (cur !== me || G.done || G.v[i] !== mark || !wrongCells().includes(i)) return;
+      me.pw.add(i); s.errs++; s.mis[i] = 1; save(); refreshChips();
+    }, 1200);
+  });
+}
+function recapPopup() {
+  const { G } = cur, s = st(), clues = cur.g === 'clues', T = clues ? TX[lang()] : null;
+  const n = clues ? G.p.n : G.p.N * G.p.N, cols = clues ? G.p.C : G.p.N;
+  const fixedAt = i => clues ? i === G.p.start : isFixed(i);
+  const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => { cur.recap = false; clues ? renderClues() : render(); }, 'ic');
+  x.className = 'popx'; x.setAttribute('aria-label', 'Fermer');
+  card.append(x, $('p', '', clues ? T.win : 'Niveau réussi ! Bravo.'));
+  const sum = $('div', 'rsum'); sum.append($('span', '', '⏱ ' + mmss(s.t)), $('span', '', '✗ ' + errCount()), $('span', '', '💡 ' + s.hints)); card.append(sum);
+  const grid = $('div', 'recap'); grid.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  for (let i = 0; i < n; i++) { const hs = s.hs[i] || 0; grid.append($('i', 'rc ' + (hs === 2 ? 'o circ' : hs === 1 ? 'y circ' : s.mis[i] ? 'y' : 'g') + (fixedAt(i) ? ' fx' : ''))); }
+  card.append(grid);
+  const lg = $('div', 'lg'); lg.innerHTML = '<span><i class="rc g"></i>du 1er coup</span><span><i class="rc y"></i>erreur</span><span><i class="rc y circ"></i>1er indice</span><span><i class="rc o circ"></i>2e indice</span>';
+  card.append(lg);
+  const row = $('div', 'row s'); row.append(btn(clues ? T.fresh : 'Niveau suivant', () => start(cur.g, cur.level), 'on'), btn('Fermer', () => { cur.recap = false; clues ? renderClues() : render(); }));
+  card.append(row); ov.append(card); return ov;
+}
+function pauseView(label) { const pv = $('div', 'pausev'); pv.append($('p', '', label || 'Pause'), btn('Reprendre', togglePause, 'on')); return pv; }
+
 function render() {
   app.classList.add('play');
   if (cur.g === 'clues') return renderClues();
@@ -1706,11 +1791,13 @@ function render() {
     const filled = p.sol.filter((_, i) => g === 'binary' ? p.given[i] >= 0 || G.v[i] : p.given[i] || G.v[i]).length;
     chip(`Remplies ${filled}/${p.sol.length}`);
   }
+  chips.firstChild.classList.add('pr'); statChips(chips);
   const zb = $('div', 'zoomb'); zb.append(btn('−', () => setZoom(zOf() / 1.25), 'ic'), btn('+', () => setZoom(zOf() * 1.25), 'ic')); chips.append(zb);
   const wrap = $('div', 'vpw'), vp = $('div', 'vp'), bd = board(), msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
   vp.append(bd); wrap.append(vp);
+  if (cur.paused) { wrap.classList.add('paused'); wrap.append(pauseView()); }
   app.append(head, chips, wrap, msg);
-  if (g === 'suguru') {
+  if (g === 'suguru' && !cur.paused) {
     const pad = $('div', 'row s'), R = E.regionList(p.reg);
     for (let d = 1; d <= 5; d++) {
       const left = R.filter(r => r.length >= d).length - p.sol.filter((_, i) => (p.given[i] || G.v[i]) === d).length;
@@ -1720,11 +1807,12 @@ function render() {
     app.append(pad);
   }
   const tools = $('div', 'row s'), more = btn('⋯', () => { cur.more = !cur.more; cur.confirm = false; render(); }, 'ic');
-  if (h) {
-    if (h.stage === 1) tools.append(btn('Montrer le coup', () => { h.stage = 2; render(); }, 'on'));
+  if (cur.paused) tools.append(btn('Reprendre', togglePause, 'on'));
+  else if (h) {
+    if (h.stage === 1) tools.append(btn('Montrer le coup', () => { h.stage = 2; if (!h.fix) markHint(h.moves.map(m => m.i), 2); save(); render(); }, 'on'));
     else tools.append(btn(h.fix ? 'Effacer les erreurs' : 'Jouer ce coup', playHint, 'on'));
     tools.append(btn('Fermer', () => { cur.hint = null; render(); }));
-  } else if (G.done) tools.append(btn('Niveau suivant', () => start(g, level), 'on'), more);
+  } else if (G.done) tools.append(btn('Niveau suivant', () => start(g, level), 'on'), btn('Résultat', () => { cur.recap = true; render(); }), more);
   else {
     const u = btn('Annuler', undo); u.disabled = !G.hist.length;
     tools.append(u, btn('Indice', hint, 'on'), ...(g === 'binary' ? [] : [btn(g === 'suguru' ? 'Notes auto' : 'Remplir auto', auto)]), more);
@@ -1732,7 +1820,9 @@ function render() {
   app.append(tools);
   fit(vp, bd, wrap); pointer(vp);
   if (cur.more) wrap.append(sheet());
-  if (h) { msg.classList.add('h'); msg.textContent = h.why; }
+  if (cur.recap && G.done) app.append(recapPopup());
+  if (cur.paused) msg.textContent = 'Chrono en pause : la grille est masquée.';
+  else if (h) { msg.classList.add('h'); msg.textContent = h.why; }
   else if (G.done) { msg.classList.add('win'); msg.textContent = 'Niveau réussi ! Bravo.'; }
   else msg.textContent = cur.msg || (cur.panMode ? (PAINT.includes(g) ? 'Déplace la grille avec deux doigts. Zoom avec − et +.' : 'Maintiens et fais glisser pour déplacer la grille. Pince ou utilise − et + pour zoomer.') : m.tip);
 }
@@ -1822,19 +1912,19 @@ function clueWho(c, p) {
 function guess(role) {
   const { G } = cur, p = G.p, i = cur.sel, T = TX[lang()]; cur.hint = null;
   const d = E.deduce(p, G.rev);
-  if (!(d.det >> i & 1)) { G.errors++; cur.msg = T.unsure; cur.sel = -1; }
-  else if ((d.crim >> i & 1 ? 2 : 1) !== role) { G.errors++; cur.msg = T.wrong; cur.sel = -1; }
+  if (!(d.det >> i & 1)) { G.errors++; st().mis[i] = 1; cur.msg = T.unsure; cur.sel = -1; }
+  else if ((d.crim >> i & 1 ? 2 : 1) !== role) { G.errors++; st().mis[i] = 1; cur.msg = T.wrong; cur.sel = -1; }
   else reveal(i, role, T.ok);
   save(); renderClues();
 }
 function reveal(i, role, msg) {
   const { G } = cur; if (G.cm) G.cm[i] = 0; G.rev[i] = role; G.order.push(i); cur.msg = msg; cur.sel = -1; cur.hint = null;
-  if (G.rev.every(Boolean) && !G.done) { G.done = true; store.wins.clues = (store.wins.clues || 0) + 1; }
+  if (G.rev.every(Boolean) && !G.done) { G.done = true; cur.recap = true; store.wins.clues = (store.wins.clues || 0) + 1; }
 }
 function clueHint() {
   const { G } = cur, ex = E.explain(G.p, G.rev), T = TX[lang()];
   cur.sel = -1; cur.hl = -1;
-  if (!ex) { cur.hint = null; cur.msg = T.empty; } else { cur.hint = Object.assign({ stage: 1 }, ex); cur.msg = ''; }
+  if (!ex) { cur.hint = null; cur.msg = T.empty; } else { st().hints++; markHint([ex.target], 1); cur.hint = Object.assign({ stage: 1 }, ex); cur.msg = ''; }
   renderClues();
 }
 function shortClue(c, p) {
@@ -1861,9 +1951,9 @@ function renderClues() {
   const { G, level, hint: h } = cur, p = G.p, T = TX[lang()], n = p.n, fr = lang() === 'fr';
   app.innerHTML = '';
   const head = $('header');
-  head.append(btn('‹ Menu', menu), $('h2', '', T.name), btn(fr ? 'EN' : 'FR', () => { store.lang = fr ? 'en' : 'fr'; save(); renderClues(); }, 'lang'));
+  head.append(btn('‹ Menu', menu), $('h2', '', T.name), $('span', 'mut', `${LEVELS[level - 1]} ${p.C}×${p.R}`), btn(fr ? 'EN' : 'FR', () => { store.lang = fr ? 'en' : 'fr'; save(); renderClues(); }, 'lang'));
   const chips = $('div', 'chips');
-  chips.append($('span', 'chip', `${T.found} ${G.rev.filter(Boolean).length}/${n}`), $('span', 'chip', `${T.errors} ${G.errors}`), $('span', 'chip', `${LEVELS[level - 1]} ${p.C}×${p.R}`));
+  chips.append($('span', 'chip', `${T.found} ${G.rev.filter(Boolean).length}/${n}`)); statChips(chips);
   const grid = $('div', 'pgrid'); grid.style.setProperty('--cols', p.C); grid.style.setProperty('--rows', p.R);
   grid.append($('div'));
   for (let c = 0; c < p.C; c++) grid.append($('div', 'axis', COLS[c]));
@@ -1905,10 +1995,11 @@ function renderClues() {
   /* un seul panneau d'information, toujours à la même place */
   const box = $('div', 'panel info'); box.setAttribute('role', 'status');
   const row = $('div', 'row s');
-  if (h) {
+  if (cur.paused) { box.append($('p', 'mut', fr ? 'Chrono en pause : la grille est masquée.' : 'Timer paused: the grid is hidden.')); row.append(btn(fr ? 'Reprendre' : 'Resume', togglePause, 'on')); }
+  else if (h) {
     box.classList.add('h'); const t = p.people[h.target];
     box.append($('p', '', h.stage === 1 ? T.h1 : T.h2(t.name, roleName(h.role, t.g))));
-    if (h.stage === 1) row.append(btn(T.show, () => { h.stage = 2; renderClues(); }, 'on'));
+    if (h.stage === 1) row.append(btn(T.show, () => { h.stage = 2; markHint([h.target], 2); save(); renderClues(); }, 'on'));
     else row.append(btn(T.place, () => { reveal(h.target, h.role, T.ok); save(); renderClues(); }, 'on'));
     row.append(btn(T.close, () => { cur.hint = null; renderClues(); }));
   } else if (G.done) {
@@ -1921,16 +2012,17 @@ function renderClues() {
   } else box.append($('p', cur.msg ? '' : 'mut', cur.msg || T.tip));
   if (row.children.length) box.append(row);
   const tools = $('div', 'row s');
-  tools.append(btn(T.hint, clueHint, 'on'),
+  if (cur.paused) tools.append(btn(fr ? 'Reprendre' : 'Resume', togglePause, 'on')); else tools.append(btn(T.hint, clueHint, 'on'),
     btn(cur.confirm === 'r' ? T.sure : T.again, () => {
       if (cur.confirm !== 'r') { cur.confirm = 'r'; return renderClues(); }
-      cur.confirm = false; G.rev = initRev(p); G.gray = []; G.order = [p.start]; G.errors = 0; G.done = false; cur.hint = null; cur.sel = -1; cur.msg = ''; cur.hl = -1; save(); renderClues();
+      cur.confirm = false; G.rev = initRev(p); G.gray = []; G.order = [p.start]; G.errors = 0; G.done = false; G.st = newSt(); cur.last = Date.now(); cur.hint = null; cur.sel = -1; cur.msg = ''; cur.hl = -1; save(); renderClues();
     }),
     btn(cur.confirm === 'n' ? T.sure : T.fresh, () => {
       if (!G.done && cur.confirm !== 'n') { cur.confirm = 'n'; return renderClues(); }
       start('clues', level);
     }),
     btn(T.rulesBtn, () => { cur.rules = !cur.rules; renderClues(); }, cur.rules ? 'on' : ''));
+  if (cur.paused) { grid.classList.add('hid'); grid.append(pauseView()); }
   app.append(head, chips, grid, box, tools);
   if (cur.sel >= 0 && !G.done && !h) {
     const ppl = p.people[cur.sel], up = x => x.replace(/^./, c => c.toUpperCase());
@@ -1941,6 +2033,7 @@ function renderClues() {
     ov.onclick = e => { if (e.target === ov) { cur.sel = -1; renderClues(); } };
     ov.append(card); app.append(ov);
   }
+  if (cur.recap && G.done) app.append(recapPopup());
   if (cur.rules) { const r = $('div', 'panel'); r.append($('p', '', T.rules), $('p', 'mut', T.how)); app.append(r); }
 }
 
