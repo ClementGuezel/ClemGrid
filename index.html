@@ -1552,15 +1552,23 @@ function cornerAt(ev) {
   return x < 0 || y < 0 ? -1 : y * 2 + x;
 }
 function openPal(i, corner, ev) {
-  const el = $('div', 'pal'), last = store.lastColor || -1; pal = { i, corner, el, sel: last };
-  for (const c of PAL) { const w = $('div', 'sw'); w.dataset.c = c; if (c) w.style.background = CC[c - 1]; else w.textContent = '✕'; if (c === last) w.classList.add('on'); el.append(w); }
+  const last = store.lastColor || 0, el = $('div', 'pal'); pal = { i, corner, el, sel: last };
+  for (const c of PAL) { const w = $('div', 'sw'); w.dataset.c = c; if (c) w.style.background = CC[c - 1]; else w.textContent = '✕'; el.append(w); }
   document.body.append(el);
-  const w = el.offsetWidth, h = el.offsetHeight, right = ev.clientX + 34 + w < innerWidth - 6;
+  const sws = [...el.querySelectorAll('.sw')], step = sws[1].offsetTop - sws[0].offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+  const s0 = last ? PAL.indexOf(last) : 1, right = ev.clientX + 34 + w < innerWidth - 6;
   el.classList.add(right ? 'toR' : 'toL');
   el.style.left = (right ? ev.clientX + 34 : ev.clientX - 34 - w) + 'px';
-  el.style.top = Math.max(6, Math.min(innerHeight - h - 6, ev.clientY - h / 2)) + 'px';
-  const ar = $('i', 'arw'); ar.style.top = Math.max(10, Math.min(h - 10, ev.clientY - parseFloat(el.style.top))) + 'px'; el.append(ar);
+  el.style.top = Math.max(6, Math.min(innerHeight - h - 6, ev.clientY - sws[s0].offsetTop - sws[s0].offsetHeight / 2)) + 'px';
+  const ar = $('i', 'arw'); el.append(ar);
+  Object.assign(pal, { sws, ar, step, s0, y0: ev.clientY, sel: PAL[s0] });
+  palMark(s0);
   try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+}
+/* le choix suit le mouvement vertical du doigt, où qu'il soit sur l'écran */
+function palMark(k) {
+  pal.sws.forEach((x, n) => x.classList.toggle('on', n === k));
+  pal.ar.style.top = pal.sws[k].offsetTop + pal.sws[k].offsetHeight / 2 + 'px';
 }
 function closePal() { if (pal) pal.el.remove(); pal = null; }
 function setCorner(i, corner, c) {
@@ -1602,10 +1610,8 @@ document.addEventListener('pointermove', ev => {
     return;
   }
   if (pal) {
-    const e = document.elementFromPoint(ev.clientX, ev.clientY), w = e && e.closest('.sw');
-    const last = store.lastColor || -1;
-    pal.sel = w ? +w.dataset.c : last;
-    [...pal.el.children].forEach(x => x.classList.toggle('on', w ? x === w : +x.dataset.c === last));
+    const k = Math.max(0, Math.min(PAL.length - 1, pal.s0 + Math.round((ev.clientY - pal.y0) / pal.step)));
+    pal.sel = PAL[k]; palMark(k);
     return;
   }
   if (drag && drag.timer && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 12) { clearTimeout(drag.timer); drag.timer = 0; }
@@ -1878,7 +1884,15 @@ function renderClues() {
       if (h && h.stage === 1 && h.used.includes(i)) b.classList.add('src');
       if (h && h.stage === 2 && h.target === i) b.classList.add('target');
       b.setAttribute('aria-label', `${ppl.name}, ${COLS[c]}${r + 1}${role ? ', ' + roleName(role, ppl.g) + ', ' + strip(clueText(p.clues[i], p)) : ''}`);
-      b.onclick = () => { if (Date.now() - (window._nc || 0) < 450) return; if (role) { if (!G.gray) G.gray = []; G.gray[i] = G.gray[i] ? 0 : 1; cur.hl = G.gray[i] ? (cur.hl === i ? -1 : cur.hl) : i; save(); } else if (!G.done) { cur.sel = i; cur.msg = ''; cur.hl = -1; } renderClues(); };
+      b.onclick = e => {
+        if (Date.now() - (window._nc || 0) < 450) return;
+        /* un simple appui sur un triangle de couleur l'efface */
+        const k = G.cm ? cornerAt(e) : -1;
+        if (k >= 0 && (G.cm[i] >> 3 * k & 7)) {
+          const r = b.getBoundingClientRect(), u = Math.abs((e.clientX - r.left) / r.width - (k & 1)), v = Math.abs((e.clientY - r.top) / r.height - (k >> 1));
+          if (u + v <= 0.4) { setCorner(i, k, 0); return; }
+        }
+        if (role) { if (!G.gray) G.gray = []; G.gray[i] = G.gray[i] ? 0 : 1; cur.hl = G.gray[i] ? (cur.hl === i ? -1 : cur.hl) : i; save(); } else if (!G.done) { cur.sel = i; cur.msg = ''; cur.hl = -1; } renderClues(); };
       grid.append(b);
     }
   }
