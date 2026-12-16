@@ -3,12 +3,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600&display=swap">
 <style>
 /* Une colonne type application : menu en tuiles, puis grille + outils */
-:root{--bg:#f4f5f8;--card:#fff;--fg:#1c2030;--mut:#646b80;--line:#1c2030;--thin:#1c203040;--bad:#c92a3c;--good:#24804a;--hint:#e5487f;
+:root{--ex:#1f6fe0;--im:#d4690a;--bg:#f4f5f8;--card:#fff;--fg:#1c2030;--mut:#646b80;--line:#1c2030;--thin:#1c203040;--bad:#c92a3c;--good:#24804a;--hint:#e5487f;
 --h:150;--s:26%;--l0:66%;--l1:74%;--l2:81%;--l3:87%;
 --innbg:#d9f2e2;--innfg:#12351f;--cribg:#f6d6da;--crifg:#5a0f1c;
 --fd:"Space Grotesk",system-ui,sans-serif;--fb:Inter,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12141b;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--ex:#6aa8ff;--im:#ffa14d;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141b;--ex:#6aa8ff;--im:#ffa14d;--card:#1d202b;--fg:#eceef5;--mut:#9aa1b6;--line:#05060a;--thin:#05060a80;--bad:#ff6b7a;--good:#5fd08c;--hint:#ff6ba0;--innbg:#1f4a31;--innfg:#d9f5e4;--cribg:#5a1d27;--crifg:#fbdde1;--l0:44%;--l1:52%;--l2:60%;--l3:68%;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--fb);-webkit-tap-highlight-color:transparent;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -112,7 +112,8 @@ body:has(#app.enq){padding-left:env(safe-area-inset-left,0px);padding-right:env(
 .pc,.pgrid,.pal{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app.enq .pc .cl{font-size:clamp(8.5px,2.45vw,11px);line-height:1.15}
 .pc .nm{font-size:13px}.pc .jb{font-size:10px}.pc .tag{font-size:10px;margin-top:1px}
-.pc.gray .cl{opacity:.4}.pc .cl b{font-weight:inherit}.pc.conc .nm,.pc.conc .jb{font-weight:800}
+.pc.gray .cl{opacity:.4}.pc .cl b{font-weight:inherit}.pc.ex .nm,.pc.ex .jb{font-weight:800;color:var(--ex)}.pc.im .nm,.pc.im .jb{font-weight:800;color:var(--im)}
+.panel b.ex{color:var(--ex)}
 .pc .nm,.pc .jb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;flex:none}
 #app.enq>.panel.info{flex:none;height:46px;overflow:hidden}
 #app.enq>.panel.info p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1833,7 +1834,7 @@ const COLS = 'ABCDEFGH';
 const TX = {
   fr: {
     name: 'Enquête',
-    rules: 'Chaque personne est innocente ou coupable. Une personne déjà identifiée te donne un indice vrai. Touche un suspect dont tu es absolument certain du rôle : pas de pari, une réponse qui ne se déduit pas encore compte comme une erreur. Les voisins sont les cases autour d’une personne, diagonales comprises. Les personnes de même métier forment toujours un groupe d’un seul tenant (cases reliées par un côté).',
+    rules: 'Chaque personne est innocente ou coupable. Une personne déjà identifiée te donne un indice vrai. Touche un suspect dont tu es absolument certain du rôle : pas de pari, une réponse qui ne se déduit pas encore compte comme une erreur. Les voisins sont les cases autour d’une personne, diagonales comprises. Les personnes de même métier forment toujours un groupe d’un seul tenant (cases reliées par un côté). Quand tu touches un indice : les personnes ou métiers cités sont en bleu, celles qui sont seulement concernées (voisins, ligne…) en orange.',
     how: 'Touche une personne, puis choisis Innocent ou Coupable. Les indices s’accumulent dans la liste.',
     ask: n => `Que sais-tu de ${n} ?`, inn: g => g === 'f' ? 'innocente' : 'innocent', cri: () => 'coupable',
     unsure: 'Pas encore certain : plusieurs possibilités restent compatibles avec les indices. Cherche un autre suspect.',
@@ -1846,7 +1847,7 @@ const TX = {
   },
   en: {
     name: 'Investigation',
-    rules: 'Everyone is either innocent or a criminal. Each identified person gives you a true clue. Tap a suspect whose role you are absolutely sure of: no guessing, an answer that cannot be deduced yet counts as a mistake. Neighbors are the cells around a person, diagonals included. People with the same profession always form one connected group (cells linked by a side).',
+    rules: 'Everyone is either innocent or a criminal. Each identified person gives you a true clue. Tap a suspect whose role you are absolutely sure of: no guessing, an answer that cannot be deduced yet counts as a mistake. Neighbors are the cells around a person, diagonals included. People with the same profession always form one connected group (cells linked by a side). When you tap a clue: people or professions it names are blue, those it only concerns (neighbors, row…) are orange.',
     how: 'Tap a person, then choose Innocent or Criminal. Clues pile up in the list.',
     ask: n => `What do you know about ${n}?`, inn: () => 'innocent', cri: () => 'criminal',
     unsure: 'Not certain yet: several possibilities still fit the clues. Look for another suspect.',
@@ -1864,7 +1865,7 @@ const txt = (g, k) => g === 'clues' ? TX[lang()][k] : GAMES[g][k];
 const initRev = p => { const r = Array(p.n).fill(0); r[p.start] = p.sol[p.start] ? 2 : 1; return r; };
 const roleName = (role, g) => role === 2 ? TX[lang()].cri() : TX[lang()].inn(g);
 const strip = s => s.replace(/<[^>]+>/g, '');
-const B = s => `<b>${s}</b>`;
+const B = s => `<b class="ex">${s}</b>`;
 /* vocabulaire commun aux deux types d'énoncés */
 function cv(c, p) {
   const fr = lang() === 'fr', P = i => B(p.people[i].name), r = c.r === 0 ? 0 : 1;
@@ -1905,9 +1906,13 @@ function clueText(c, p) {
 }
 /* personnes citées ou concernées par un indice */
 function clueWho(c, p) {
-  const s = new Set(c.s || []); [c.a, c.b, c.p, c.x, c.y].forEach((x, k) => { if (x !== undefined && (c.t === 'rel' || (k === 0 && ['nb','left','right','up','down'].includes(c.k)) || k >= 2)) s.add(x); });
-  if (c.t === 'onl') (c.L || []).forEach(l => l.forEach(x => s.add(x)));
-  return s;
+  const ex = new Set(), at = (k, x) => { if (x === undefined) return; if (k === 'job') p.people.forEach((q, i) => { if (q.job === x) ex.add(i); }); else if (['nb', 'left', 'right', 'up', 'down'].includes(k)) ex.add(x); };
+  at(c.k, c.a); if (c.t === 'cmp') at(c.kb, c.b);
+  if (c.t === 'rel') { ex.add(c.a); ex.add(c.b); }
+  [c.p, c.x, c.y].forEach(x => { if (x !== undefined) ex.add(x); });
+  const im = new Set(c.s || []); if (c.t === 'onl') (c.L || []).forEach(l => l.forEach(x => im.add(x)));
+  ex.forEach(x => im.delete(x));
+  return { ex, im };
 }
 function guess(role) {
   const { G } = cur, p = G.p, i = cur.sel, T = TX[lang()]; cur.hint = null;
@@ -1961,10 +1966,10 @@ function renderClues() {
     grid.append($('div', 'axis', String(r + 1)));
     for (let c = 0; c < p.C; c++) {
       const i = r * p.C + c, ppl = p.people[i], role = G.rev[i], b = $('button', 'pc'); b.type = 'button';
-      const gray = !!(G.gray && G.gray[i]), conc = cur.hl >= 0 && !(G.gray && G.gray[cur.hl]) && G.rev[cur.hl] && clueWho(p.clues[cur.hl], p).has(i);
+      const gray = !!(G.gray && G.gray[i]), who = cur.hl >= 0 && !(G.gray && G.gray[cur.hl]) && G.rev[cur.hl] ? clueWho(p.clues[cur.hl], p) : null;
       b.innerHTML = `<span class="nm">${ppl.name}</span><span class="jb">${fr ? E.JOBS[ppl.job][0] : E.JOBS[ppl.job][2]}</span>`
         + (role ? `<span class="cl">${clueText(p.clues[i], p)}</span>` : '');
-      if (gray) b.classList.add('gray'); if (conc) b.classList.add('conc');
+      if (gray) b.classList.add('gray'); if (who && who.ex.has(i)) b.classList.add('ex'); else if (who && who.im.has(i)) b.classList.add('im');
       b.dataset.i = i;
       const cmv = G.cm ? G.cm[i] : 0;
       if (cmv) for (let q = 0; q < 4; q++) { const cc = cmv >> 3 * q & 7; if (cc) { const t = $('i', 'corner k' + q); t.style.background = CC[cc - 1]; b.append(t); } }
