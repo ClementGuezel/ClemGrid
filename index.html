@@ -206,6 +206,8 @@ body:has(main.play){padding-left:max(4px,env(safe-area-inset-left,0px));padding-
 .chp.cw{fill:#fff;stroke:#1a1a1a;stroke-width:3;paint-order:stroke}.chp.cb{fill:#1a1a1a;stroke:#fff;stroke-width:1.500;paint-order:stroke}
 .chl{font:600 20px var(--fb);fill:#5b4520;opacity:.7;pointer-events:none}
 .gob.chess{border-radius:4px}
+.inp{font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid var(--cl,#ccc);background:transparent;color:inherit;width:100%;box-sizing:border-box;margin:4px 0}
+.row.s .inp{flex:1;width:auto}
 </style>
 <main id="app"></main>
 <script id="engine">
@@ -2171,6 +2173,152 @@ function chHelp() {
 }
 
 /* ---------- menu ---------- */
+/* ---------- En ligne : comptes et salons (Supabase) ---------- */
+const OL_URL = 'https://qdvmeelxsibivzlzxtet.supabase.co', OL_KEY = 'sb_publishable_x1sIKOEwKB6wYaPPB1B1wg_8D0LmHUb';
+const OL_GAMES = ['queens', 'stars', 'suguru', 'kuromasu', 'binary', 'tents'];
+const OL = { sb: null, user: null, pseudo: '', ch: null, code: '', host: false, res: {}, prog: {}, round: 0, view: '', sel: { g: 'queens', level: 1 }, sent: 0 };
+function olLoad() {
+  return new Promise((ok, ko) => {
+    if (window.supabase) return ok(window.supabase);
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    s.onload = () => window.supabase ? ok(window.supabase) : ko(); s.onerror = ko; document.head.append(s);
+  });
+}
+function olUser(u) { OL.user = u || null; OL.pseudo = u ? (u.user_metadata && u.user_metadata.pseudo) || store.olPseudo || 'Joueur' : ''; }
+async function olInit() {
+  if (OL.sb) return true;
+  try { const lib = await olLoad(); OL.sb = lib.createClient(OL_URL, OL_KEY); const { data } = await OL.sb.auth.getSession(); olUser(data && data.session && data.session.user); } catch (e) { OL.sb = null; return false; }
+  return true;
+}
+function olHead(title, backLabel, backFn) { const h = $('header'); h.append(btn(backLabel, backFn), $('h2', '', title)); return h; }
+async function olMenu() {
+  NAV = [['En ligne', null]]; cur = null; OL.view = ''; theme('queens'); app.innerHTML = ''; app.classList.remove('enq', 'play');
+  const pn = $('div', 'panel', 'Connexion au service…'); app.append(olHead('En ligne', '‹ Menu', menu), pn);
+  const ok = await olInit(); if (!pn.isConnected) return;
+  if (!ok) { pn.textContent = 'Le mode en ligne demande une connexion internet et l’app installée (adresse GitHub). Il ne fonctionne pas dans un aperçu isolé.'; return; }
+  OL.user ? olHome() : olAuth('login');
+}
+function olField(ph, type, val) { const i = $('input', 'inp'); i.placeholder = ph; i.type = type || 'text'; if (val) i.value = val; i.autocomplete = type === 'password' ? 'current-password' : 'off'; return i; }
+function olAuth(mode) {
+  NAV = [['En ligne', null]]; app.innerHTML = ''; app.append(olHead('En ligne', '‹ Menu', menu));
+  const tabs = $('div', 'row s'); [['login', 'Connexion'], ['signup', 'Créer un compte'], ['guest', 'Invité']].forEach(([k, l]) => tabs.append(btn(l, () => olAuth(k), mode === k ? 'on' : '')));
+  const box = $('div', 'panel'), msg = $('div', 'mut'); msg.setAttribute('role', 'status');
+  const ps = olField('Pseudo (2 à 16 caractères)', 'text', store.olPseudo || ''), em = olField('Adresse e-mail', 'email'), pw = olField('Mot de passe (6 caractères minimum)', 'password');
+  pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  if (mode !== 'login') box.append(ps); if (mode !== 'guest') box.append(em, pw);
+  box.append(msg);
+  const go = btn(mode === 'login' ? 'Se connecter' : mode === 'signup' ? 'Créer mon compte' : 'Jouer en invité', async () => {
+    const pseudo = ps.value.trim(), email = em.value.trim(), password = pw.value;
+    if (mode !== 'login' && (pseudo.length < 2 || pseudo.length > 16)) { msg.textContent = 'Le pseudo doit faire entre 2 et 16 caractères.'; return; }
+    if (mode !== 'guest' && (!email.includes('@') || password.length < 6)) { msg.textContent = 'Entre une adresse e-mail valide et un mot de passe de 6 caractères minimum.'; return; }
+    go.disabled = true; msg.textContent = 'Un instant…';
+    try {
+      let r;
+      if (mode === 'login') r = await OL.sb.auth.signInWithPassword({ email, password });
+      else if (mode === 'signup') r = await OL.sb.auth.signUp({ email, password, options: { data: { pseudo }, emailRedirectTo: location.origin + location.pathname } });
+      else r = await OL.sb.auth.signInAnonymously({ options: { data: { pseudo } } });
+      if (r.error) { const m = r.error.message || ''; msg.textContent = /not confirmed/i.test(m) ? 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (pense aux courriers indésirables).' : /invalid login/i.test(m) ? 'E-mail ou mot de passe incorrect.' : /already/i.test(m) ? 'Cette adresse a déjà un compte. Connecte-toi.' : /rate|limit/i.test(m) ? 'Trop d’essais, réessaie dans quelques minutes.' : 'Échec : ' + m; go.disabled = false; return; }
+      if (mode === 'signup' && !(r.data && r.data.session)) { msg.textContent = 'Compte créé. Ouvre l’e-mail de confirmation que tu viens de recevoir, puis reviens te connecter.'; go.disabled = false; return; }
+      if (pseudo) { store.olPseudo = pseudo; save(); }
+      olUser(r.data.user || (r.data.session && r.data.session.user)); if (pseudo) OL.pseudo = pseudo;
+      OL.join ? (() => { const c = OL.join; OL.join = null; olEnter(c, false); })() : olHome();
+    } catch (e) { msg.textContent = 'Connexion impossible. Vérifie ta connexion internet.'; go.disabled = false; }
+  }, 'on');
+  app.append(tabs, box, go);
+  if (mode === 'signup') app.append($('p', 'mut', 'Sans pseudo public à retenir : ton pseudo s’affiche dans les salons. Un e-mail de confirmation est envoyé.'));
+}
+function olHome() {
+  NAV = [['En ligne', null]]; OL.view = 'home'; app.innerHTML = ''; app.append(olHead('En ligne', '‹ Menu', menu));
+  app.append($('div', 'panel', `Connecté : <b>${OL.pseudo}</b>${OL.user && OL.user.is_anonymous ? ' (invité)' : ''}`));
+  app.append(btn('<b>Créer un salon</b><small>tu reçois un code à partager</small>', () => olEnter(olCode(), true), 'on'));
+  const c = olField('Code du salon', 'text'); c.maxLength = 5; c.style.textTransform = 'uppercase'; c.className = 'inp';
+  const row = $('div', 'row s'); row.append(c, btn('Rejoindre', () => { const v = c.value.trim().toUpperCase(); if (v.length >= 4) olEnter(v, false); }, 'on'));
+  app.append(row, btn('Se déconnecter', async () => { try { await OL.sb.auth.signOut(); } catch (e) {} olUser(null); olAuth('login'); }));
+}
+const olCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+function olPlayers() {
+  const out = {}, st = OL.ch ? OL.ch.presenceState() : {};
+  Object.entries(st).forEach(([id, m]) => { if (m && m[0]) out[id] = { id, pseudo: m[0].pseudo, host: !!m[0].host }; });
+  return out;
+}
+function olEnter(code, host) {
+  if (OL.ch) { try { OL.sb.removeChannel(OL.ch); } catch (e) {} }
+  OL.code = code; OL.host = host; OL.res = {}; OL.prog = {}; OL.round = 0; OL.t0 = Date.now();
+  const ch = OL.ch = OL.sb.channel('room-' + code, { config: { broadcast: { self: true }, presence: { key: OL.user.id } } });
+  ch.on('presence', { event: 'sync' }, () => { if (OL.ch === ch && OL.view === 'lobby') olLobby(); olChip(); });
+  ch.on('broadcast', { event: 'start' }, m => olStart(m.payload));
+  ch.on('broadcast', { event: 'prog' }, m => { OL.prog[m.payload.id] = m.payload; olChip(); olResRefresh(); });
+  ch.on('broadcast', { event: 'done' }, m => { OL.res[m.payload.id] = m.payload; olChip(); olResRefresh(); });
+  ch.subscribe(async s => { if (s === 'SUBSCRIBED' && OL.ch === ch) await ch.track({ pseudo: OL.pseudo, host }); });
+  olLobby();
+  if (!host) setTimeout(() => { if (OL.ch === ch && OL.view === 'lobby' && !Object.values(olPlayers()).some(p => p.host)) olLobby('Aucun salon trouvé avec ce code. Vérifie-le ou demande à l’hôte de le recréer.'); }, 6000);
+}
+function olLeave() { if (OL.ch) { try { OL.sb.removeChannel(OL.ch); } catch (e) {} OL.ch = null; } olHome(); }
+function olLobby(note) {
+  OL.view = 'lobby'; cur = null; NAV = [['En ligne', olHome], ['Salon ' + OL.code, null]]; theme('queens'); app.classList.remove('enq', 'play'); app.innerHTML = '';
+  app.append(olHead('Salon', '‹ Quitter', olLeave));
+  const link = location.origin + location.pathname + '#salon=' + OL.code;
+  const pc = $('div', 'panel'); pc.innerHTML = `<div class="mut">Code du salon</div><b style="font:700 34px var(--fd);letter-spacing:.15em">${OL.code}</b>`;
+  const sh = btn('Partager le lien', async () => { try { if (navigator.share) await navigator.share({ title: 'ClemGrid', text: 'Rejoins mon salon ClemGrid : ' + OL.code, url: link }); else { await navigator.clipboard.writeText(link); sh.textContent = 'Lien copié'; } } catch (e) {} });
+  pc.append(sh); app.append(pc);
+  const pl = olPlayers(), list = $('div', 'panel'); list.innerHTML = '<div class="mut">Joueurs connectés</div>' + (Object.values(pl).map(p => `<div>${p.host ? '👑 ' : '• '}${p.pseudo}${p.id === OL.user.id ? ' (toi)' : ''}</div>`).join('') || '<div class="mut">connexion…</div>');
+  app.append(list); if (note) app.append($('p', 'mut', note));
+  if (!OL.host) { app.append($('p', 'mut', 'En attente de l’hôte : il choisit le jeu et lance la manche.')); return; }
+  const g = $('div', 'tg'); OL_GAMES.forEach(k => g.append(btn(`<b>${GAMES[k].name}</b>`, () => { OL.sel.g = k; olLobby(); }, OL.sel.g === k ? 'on' : '')));
+  const lv = $('div', 'row s'); LEVELS.slice(0, E.levelsOf(OL.sel.g)).forEach((l, i) => lv.append(btn(`${l} ${sizeText(OL.sel.g, i)}`, () => { OL.sel.level = i + 1; olLobby(); }, OL.sel.level === i + 1 ? 'on' : '')));
+  const msg = $('div', 'mut'), go = btn('Lancer la manche', async () => {
+    go.disabled = true; msg.textContent = 'Préparation d’une grille à solution unique…';
+    const p = await generate(OL.sel.g, OL.sel.level); if (!p) { msg.textContent = 'La grille n’a pas pu être créée, réessaie.'; go.disabled = false; return; }
+    OL.ch.send({ type: 'broadcast', event: 'start', payload: { g: OL.sel.g, level: OL.sel.level, p, round: Date.now() } });
+  }, 'on');
+  app.append(g, lv, go, msg);
+}
+function olStart(m) {
+  if (!m || m.round === OL.round) return; OL.round = m.round; OL.res = {}; OL.prog = {}; OL.view = 'game';
+  const { g, level, p } = m, n = p.N * p.N, key = 'o_' + g;
+  store.games[key] = { p, v: Array(n).fill(0), notes: Array(n).fill(0), cm: Array(n).fill(0), hist: [], done: false };
+  open(g, level, key, true);
+  NAV = [['En ligne', olHome], ['Salon ' + OL.code, olLobby], [GAMES[g].name, null]];
+}
+function olPct() {
+  const { g, G } = cur, { p, v } = G, T = [];
+  p.sol.forEach((s, i) => { if (g === 'suguru' ? !p.given[i] : g === 'binary' ? p.given[i] < 0 : s === 1) T.push(i); });
+  const ok = T.filter(i => g === 'suguru' ? v[i] === p.sol[i] : g === 'binary' ? v[i] - 1 === p.sol[i] : v[i] === 2).length;
+  return Math.round(100 * ok / Math.max(1, T.length));
+}
+function olSend(event, payload) { if (OL.ch) OL.ch.send({ type: 'broadcast', event, payload: Object.assign({ id: OL.user.id, pseudo: OL.pseudo }, payload) }); }
+function olProg() { const now = Date.now(); if (now - OL.sent < 600) { clearTimeout(OL.pt); OL.pt = setTimeout(olProg, 650); return; } OL.sent = now; if (cur && cur.on) olSend('prog', { pct: olPct() }); }
+function olChipText() {
+  const me = OL.user && OL.user.id, pl = olPlayers(), o = Object.values(pl).filter(p => p.id !== me).map(p => { const r = OL.res[p.id], g = OL.prog[p.id]; return p.pseudo + ' ' + (r ? '✓' : (g ? g.pct : 0) + '%'); });
+  return '👥 ' + (o.length ? o.slice(0, 3).join(' · ') : 'seul') + (o.length > 3 ? ' +' + (o.length - 3) : '');
+}
+function olChip() { document.querySelectorAll('.olc').forEach(e => e.textContent = olChipText()); }
+function olDone() { const s = st(); olSend('done', { t: s.t, errs: errCount(), hints: s.hints }); olSend('prog', { pct: 100 }); setTimeout(olResults, 400); }
+const olScore = r => r.t + 15000 * r.errs + 30000 * r.hints;
+function olResults() {
+  const old = document.getElementById('olres'); if (old) old.remove();
+  const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => ov.remove(), 'ic'); x.className = 'popx'; ov.id = 'olres';
+  card.append(x, $('p', '', 'Classement de la manche')); const body = $('div'); body.id = 'olbody'; card.append(body);
+  const row = $('div', 'row s'); row.append(btn('Retour au salon', () => { ov.remove(); olLobby(); }, 'on'), btn('Fermer', () => ov.remove())); card.append(row);
+  ov.append(card); app.append(ov); olResRefresh();
+}
+function olResRefresh() {
+  const body = document.getElementById('olbody'); if (!body) return;
+  const pl = olPlayers(), ids = new Set([...Object.keys(pl), ...Object.keys(OL.res), ...Object.keys(OL.prog)]);
+  const rows = [...ids].map(id => ({ id, pseudo: (pl[id] || OL.res[id] || OL.prog[id] || {}).pseudo || '?', r: OL.res[id], pct: (OL.prog[id] || {}).pct || 0 }));
+  rows.sort((a, b) => a.r && b.r ? olScore(a.r) - olScore(b.r) : a.r ? -1 : b.r ? 1 : b.pct - a.pct);
+  let k = 0; body.innerHTML = rows.map(w => w.r ? `<div>${['🥇', '🥈', '🥉'][k++] || (++k && '•')} <b>${w.pseudo}</b> ⏱ ${mmss(w.r.t)} · ✗ ${w.r.errs} · 💡 ${w.r.hints}</div>` : `<div class="mut">… ${w.pseudo} : en jeu ${w.pct}%</div>`).join('') + '<p class="mut">Classement : temps + 15 s par erreur + 30 s par indice.</p>';
+}
+async function olFromLink() {
+  const m = /^#salon=([A-Za-z0-9]{4,6})$/.exec(location.hash); if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  NAV = [['En ligne', null]]; app.innerHTML = ''; app.append(olHead('En ligne', '‹ Menu', menu), $('div', 'panel', 'Connexion au salon…'));
+  if (!(await olInit())) { olMenu(); return true; }
+  const code = m[1].toUpperCase();
+  if (OL.user) olEnter(code, false); else { OL.join = code; olAuth('guest'); }
+  return true;
+}
+
 function menu() {
   if (cur && cur.G && cur.G.p) save();
   NAV = []; cur = null; app.innerHTML = ''; app.classList.remove('enq', 'play');
@@ -2192,7 +2340,9 @@ function menu() {
   const cb = btn('', chMenu, 'tile'); cb.style.setProperty('--h', 280); cb.style.setProperty('--s', '30%');
   cb.innerHTML = `<span class="ico" style="background:hsl(280 30% 72%)">${S.chess}</span><b>Échecs</b><small>${Object.keys(store.chess || {}).length ? Object.keys(store.chess).length + ' réussis' : 'ouvertures · mats · tactique'}</small>`;
   t2.append(sb, gb, cb);
-  app.append(head, tiles, sep, t2);
+  const sep2 = $('div', 'sep', 'En ligne'), t3 = $('div', 'tiles'), ob = btn('', olMenu, 'tile'); ob.style.setProperty('--h', 160); ob.style.setProperty('--s', '40%');
+  ob.innerHTML = `<span class="ico" style="background:hsl(160 40% 70%);font-size:22px">👥</span><b>Salons</b><small>jouer à plusieurs</small>`; t3.append(ob);
+  app.append(head, tiles, sep, t2, sep2, t3);
   if (noStore) app.append($('p', 'mut', 'Ce navigateur bloque la sauvegarde : la progression sera perdue à la fermeture.'));
 }
 
@@ -2229,9 +2379,9 @@ async function start(g, level) {
     : { p, v: Array(n).fill(0), notes: Array(n).fill(0), cm: Array(n).fill(0), hist: [], done: false };
   save(); open(g, level);
 }
-function open(g, level) {
+function open(g, level, key, on) {
   NAV = [[GAMES[g].name, () => choose(g)], [LEVELS[level - 1], null]];
-  cur = { g, level, G: store.games[g + level], sel: -1, notes: false, hint: null, confirm: false, msg: '', hl: -1 };
+  cur = { g, level, on: !!on, G: store.games[key || g + level], sel: -1, notes: false, hint: null, confirm: false, msg: '', hl: -1 };
   if (g === 'clues') { E.prep(cur.G.p); if (!cur.G.cm) cur.G.cm = Array(cur.G.p.n).fill(0); } else if (!cur.G.cm) cur.G.cm = Array(cur.G.p.N * cur.G.p.N).fill(0);
   cur.last = Date.now();
   if (g !== 'clues') { const s = st(); cur.pw = new Set(wrongCells().filter(i => cur.G.v[i] && s.mis[i])); cur.et = {}; }
@@ -2250,9 +2400,10 @@ function changed() {
     if (g === 'binary') return (p.given[i] >= 0 ? p.given[i] : v[i] - 1) === s;
     return (v[i] === 2) === (s === 1);
   });
-  if (win && !G.done) { G.done = true; cur.recap = true; store.wins[g] = (store.wins[g] || 0) + 1; }
+  if (win && !G.done) { G.done = true; cur.recap = !cur.on; if (!cur.on) store.wins[g] = (store.wins[g] || 0) + 1; }
   trackErrors();
   save(); render();
+  if (cur.on) { olProg(); if (G.done) olDone(); }
 }
 /* Queens, Étoiles : les croix sont déduites des pièces posées, elles disparaissent avec elles */
 function autoCross() {
@@ -2790,7 +2941,7 @@ function render() {
   const { g, level, G, hint: h } = cur, m = GAMES[g], p = G.p, N = p.N;
   const old = document.querySelector('.vp'); if (old && cur.g !== 'clues') cur.pan = { l: old.scrollLeft, t: old.scrollTop };
   app.innerHTML = '';
-  const head = $('header'); head.append(btn('‹ Menu', menu), $('h2', '', m.name), $('span', 'mut', `${LEVELS[level - 1]} ${N}×${N}`));
+  const head = $('header'); head.append(cur.on ? btn('‹ Salon', olLobby) : btn('‹ Menu', menu), $('h2', '', m.name), $('span', 'mut', `${LEVELS[level - 1]} ${N}×${N}`));
   const chips = $('div', 'chips'), chip = t => chips.append($('span', 'chip', t));
   const on = G.v.filter(x => x === 2).length;
   if (g === 'queens' || g === 'stars') chip(`${m.word} ${on}/${N * m.k}`);
@@ -2800,7 +2951,7 @@ function render() {
     const filled = p.sol.filter((_, i) => g === 'binary' ? p.given[i] >= 0 || G.v[i] : p.given[i] || G.v[i]).length;
     chip(`Remplies ${filled}/${p.sol.length}`);
   }
-  chips.firstChild.classList.add('pr'); statChips(chips);
+  chips.firstChild.classList.add('pr'); statChips(chips); if (cur.on) chips.append($('span', 'chip olc', olChipText()));
   const zb = $('div', 'zoomb'); zb.append(btn('−', () => setZoom(zOf() / 1.25), 'ic'), btn('+', () => setZoom(zOf() * 1.25), 'ic')); chips.append(zb);
   const wrap = $('div', 'vpw'), vp = $('div', 'vp'), bd = board(), msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
   vp.append(bd); wrap.append(vp);
@@ -3050,7 +3201,7 @@ function renderClues() {
   if (cur.rules) { const r = $('div', 'panel'); r.append($('p', '', T.rules), $('p', 'mut', T.how)); app.append(r); }
 }
 
-menu();
+olFromLink().then(h => { if (!h) menu(); });
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
