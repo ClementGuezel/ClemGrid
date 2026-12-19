@@ -1190,7 +1190,7 @@ const LEVELS = ['Facile', 'Moyen', 'Difficile', 'Expert', 'Maître', 'Géant'];
 const KEY = 'grilles-logiques-v1';
 let store = { games: {}, level: {}, wins: {} };
 try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store, (k, v) => k[0] === '_' ? undefined : v)); } catch (e) { noStore = true; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store, (k, v) => k[0] === '_' ? undefined : v)); } catch (e) { noStore = true; } try { olSyncSoon(); } catch (e) {} };
 let noStore = false;
 try { localStorage.setItem(KEY + '-t', '1'); localStorage.removeItem(KEY + '-t'); } catch (e) { noStore = true; }
 
@@ -1332,9 +1332,10 @@ function sdkPzStart(tier) {
   const best = un.map(e => [Math.abs(sdkRating(e) - el.r) + Math.random() * 220, e]).sort((a, b) => a[0] - b[0])[0][1];
   sdkLaunch(best, best.t, best.L, 'play', { tier, r: sdkRating(best), key: best.t + best.L + best.v });
 }
-function sdkLaunch(e, t, L, mode, rk) {
-  const x = sdkTransform(e), tier = (TECH.find(a => a[0] === t) || [])[3];
-  cur = { sdk: true, rk, t, L, mode, x, val: x.v.slice(), cand: x.c.slice(), sel: new Set(), cell: -1, hl: -1, notes: tier > 0 || L > 0 && false, phase: 'spot', rated: false, gain: 0, found: null, errs: 0, hints: 0, hintStage: 0, t0: Date.now(), tm: 0, last: Date.now(), done: false, msg: '' };
+function withSeed(seed, fn) { const R = Math.random; let a = seed >>> 0; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; try { return fn(); } finally { Math.random = R; } }
+function sdkLaunch(e, t, L, mode, rk, on, seed) {
+  const x = seed != null ? withSeed(seed, () => sdkTransform(e)) : sdkTransform(e), tier = (TECH.find(a => a[0] === t) || [])[3];
+  cur = { sdk: true, rk, on: !!on, t, L, mode, x, val: x.v.slice(), cand: x.c.slice(), sel: new Set(), cell: -1, hl: -1, notes: tier > 0 || L > 0 && false, phase: 'spot', rated: false, gain: 0, found: null, errs: 0, hints: 0, hintStage: 0, t0: Date.now(), tm: 0, last: Date.now(), done: false, msg: '' };
   if (tier > 0) cur.notes = true;
   sdkRender();
 }
@@ -1429,7 +1430,7 @@ function sdkHint() {
 function sdkRender() {
   NAV = cur.rk ? [['Sudoku : techniques', sdkMenu], ['Problèmes classés', sdkPzMenu], [tName(cur.t) + ' · Niveau ' + cur.L, null]] : [['Sudoku : techniques', sdkMenu], [tName(cur.t), () => sdkChoose(cur.t)], ['Niveau ' + cur.L, null]];
   const x = cur.x; app.classList.add('play'); app.innerHTML = '';
-  const head = $('header'); head.append(cur.rk ? btn('‹ Classés', sdkPzMenu) : btn('‹ Niveaux', () => sdkChoose(cur.t)), $('h2', '', tName(cur.t)), btn('?', sdkHelp, 'ic'), $('span', 'mut', cur.rk ? 'Niveau ' + cur.rk.r : 'Niv. ' + cur.L));
+  const head = $('header'); head.append(cur.on ? btn('‹ Salon', olLobby) : cur.rk ? btn('‹ Classés', sdkPzMenu) : btn('‹ Niveaux', () => sdkChoose(cur.t)), $('h2', '', tName(cur.t)), btn('?', sdkHelp, 'ic'), $('span', 'mut', cur.rk ? 'Niveau ' + cur.rk.r : 'Niv. ' + cur.L));
   const chips = $('div', 'chips');
   chips.append($('span', 'chip tm', '⏱ ' + mmss(cur.tm)), $('span', 'chip', '✗ ' + cur.errs), $('span', 'chip', '💡 ' + cur.hints), $('span', 'chip pr', cur.phase === 'spot' ? '1. Repérer' : cur.phase === 'play' ? '2. Jouer' : 'Réussi'));
   const F = cur.found, bd = sdkBoard({ val: cur.val, cand: cur.cand, given: x.v, notes: cur.notes || cur.done, f: F, pat: new Set(F ? F.p : []), hint: new Set(cur.hintStage >= 2 && !F ? x.f[0].p : []), sel: cur.sel, cell: cur.cell, done: cur.done, hl: cur.hl, tap: sdkTap });
@@ -1439,7 +1440,8 @@ function sdkRender() {
   else msg.textContent = cur.msg || (cur.phase === 'spot' ? sdkSpotTip() : sdkPlayTip());
   app.append(msg);
   const tools = $('div', 'row s');
-  if (cur.done && cur.rk) tools.append(btn('Suivant', () => sdkPzStart(cur.rk.tier), 'on'), btn('Résultat', sdkRecap), btn('Classés', sdkPzMenu));
+  if (cur.done && cur.on) tools.append(btn('Classement', olResults, 'on'), btn('Salon', olLobby));
+  else if (cur.done && cur.rk) tools.append(btn('Suivant', () => sdkPzStart(cur.rk.tier), 'on'), btn('Résultat', sdkRecap), btn('Classés', sdkPzMenu));
   else if (cur.done) tools.append(btn('Encore', () => sdkStart(cur.t, cur.L), 'on'), btn('Résultat', sdkRecap), btn('Niveaux', () => sdkChoose(cur.t)));
   else {
     tools.append(btn(cur.notes ? 'Notes : oui' : 'Notes : non', () => { cur.notes = !cur.notes; sdkRender(); }, cur.notes ? 'on' : ''), btn('Indice', sdkHint, 'on'));
@@ -1492,6 +1494,7 @@ function sdkExplain() {
 }
 function sdkFinish() {
   cur.done = true; cur.tm += Date.now() - cur.last; cur.last = Date.now();
+  if (cur.on) { sdkRender(); return olDone({ t: cur.tm, errs: cur.errs, hints: cur.hints }); }
   if (cur.rk) { const el = rkElo('sdkElo'); el.solved[cur.rk.key] = 1; if (!cur.rated) { cur.rated = true; cur.gain = rkRate('sdkElo', cur.rk.r, cur.hints ? 0.5 : 1); } save(); sdkRender(); return sdkRecap(); }
   const pr = sdkStore(), k = cur.t + cur.L, o = pr[k];
   if (!o || cur.errs < o.errs || (cur.errs === o.errs && cur.tm < o.tm)) pr[k] = { errs: cur.errs, tm: cur.tm, hints: cur.hints };
@@ -1705,6 +1708,7 @@ function goGen(ex, n) {
   if (sym) { const cand = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (box.some(([a, c]) => Math.abs(a - x) <= 3 && Math.abs(c - y) <= 3)) cand.push(y * n + x); const any = cand.filter(test); if (!any.length) return goGen(ex, n); sol = any; }
   return { ex, g, sol, test, h1, ok, errs: 0, hints: 0, stage: 0, done: false };
 }
+function goExOn(m) { const ex = GO_EXLIST.find(x => x.id === m.id), p = withSeed(m.seed, () => goGen(ex, m.n)); p.t0 = Date.now(); cur = { go: true, g: p.g, mode: 'play', sel: -1, msg: '', p, ex, rk: null, on: true }; goRender(); }
 function goExStart(ex, n, rk) { const p = goGen(ex, n); p.t0 = Date.now(); cur = { go: true, g: p.g, mode: 'play', sel: -1, msg: '', p, ex, rk: rk || null }; goRender(); }
 const GO_BASE = { capture: 800, escape: 850, cut: 900, ko: 1000, snap: 1250, ladder: 1300, fsaut1: 900, fsaut2: 950, fdiag: 950, fcav: 1050, ftigre: 1100, fbambou: 1000 };
 const goRating = (ex, n) => (GO_BASE[ex.id] || 1000) + (n === 9 ? 0 : n === 13 ? 120 : 250);
@@ -1770,9 +1774,10 @@ function goStatus() {
   return lines;
 }
 function goRender() {
+  if (cur.duel) return goDuelRender();
   NAV = cur.rk ? [['Jeu de Go', goMenu], ['Problèmes classés', goPzMenu], [cur.ex.name + ' ' + cur.g.n + '×' + cur.g.n, null]] : [['Jeu de Go', () => { goPersist(); goMenu(); }], [(cur.ex ? cur.ex.name + ' ' : 'Partie ') + cur.g.n + '×' + cur.g.n, null]];
   const g = cur.g, n = g.n; app.classList.add('play'); app.innerHTML = '';
-  const head = $('header'); head.append(btn('‹ Go', () => { goPersist(); cur.rk ? goPzMenu() : goMenu(); }), $('h2', '', cur.rk ? `Classé ${cur.rk.r}` : `Go ${n}×${n}`), cur.ex ? btn('Méthode', () => goHelp(cur.ex.tech), 'on') : btn('Règles', () => goHelp(), 'on'));
+  const head = $('header'); head.append((cur.on ? btn('‹ Salon', olLobby) : btn('‹ Go', () => { goPersist(); cur.rk ? goPzMenu() : goMenu(); })), $('h2', '', cur.rk ? `Classé ${cur.rk.r}` : `Go ${n}×${n}`), cur.ex ? btn('Méthode', () => goHelp(cur.ex.tech), 'on') : btn('Règles', () => goHelp(), 'on'));
   const chips = $('div', 'chips');
   if (cur.p) chips.append($('span', 'chip', '● Noir à jouer'), $('span', 'chip', '✗ ' + cur.p.errs), $('span', 'chip', '💡 ' + cur.p.hints), $('span', 'chip', '● prises ' + g.caps[1]));
   else chips.append($('span', 'chip pr', (g.turn === 1 ? '● Noir' : '○ Blanc') + ' à jouer'), $('span', 'chip', 'Coup ' + (g.no + 1)), $('span', 'chip', '● prises ' + g.caps[1]), $('span', 'chip', '○ prises ' + g.caps[2]));
@@ -1810,7 +1815,7 @@ function goRender() {
   act.append(btn('Passer', () => { goPass(g); cur.msg = (g.turn === 1 ? 'Blanc' : 'Noir') + ' passe.'; goPersist(); goRender(); }), u, btn('Affichage', goDisplay), btn(pt ? 'Formes ✓' : 'Formes', goPatPick, pt ? 'on' : ''));
   if (cur.p) {
     const pp = cur.p, ac = $('div', 'row s'), uu = btn('Annuler', () => { goUndo(g); pp.done = false; cur.msg = ''; goRender(); }); uu.disabled = !g.hist.length;
-    ac.append(btn('Indice', () => { if (pp.done) return; pp.hints++; pp.stage = Math.min(2, pp.stage + 1); cur.msg = pp.stage === 1 ? 'Indice : ' + pp.h1 + ' Le bon point est cerclé en pointillés.' : 'Le bon coup est le point vert.'; goRender(); }, 'on'), uu, btn('Affichage', goDisplay), cur.rk ? btn('↺ Refaire', () => { while (g.hist.length) goUndo(g); pp.done = false; pp.stage = 0; cur.sel = -1; cur.msg = 'Position remise à zéro.'; goRender(); }) : $('span'), btn(pp.done ? 'Suivant' : 'Nouveau', () => cur.rk ? goPzStart(cur.rk.grp) : goExStart(cur.ex, g.n), pp.done ? 'on' : ''));
+    ac.append(btn('Indice', () => { if (pp.done) return; pp.hints++; pp.stage = Math.min(2, pp.stage + 1); cur.msg = pp.stage === 1 ? 'Indice : ' + pp.h1 + ' Le bon point est cerclé en pointillés.' : 'Le bon coup est le point vert.'; goRender(); }, 'on'), uu, btn('Affichage', goDisplay), cur.rk ? btn('↺ Refaire', () => { while (g.hist.length) goUndo(g); pp.done = false; pp.stage = 0; cur.sel = -1; cur.msg = 'Position remise à zéro.'; goRender(); }) : $('span'), (cur.on ? btn('Classement', olResults, pp.done ? 'on' : '') : btn(pp.done ? 'Suivant' : 'Nouveau', () => cur.rk ? goPzStart(cur.rk.grp) : goExStart(cur.ex, g.n), pp.done ? 'on' : '')));
     return app.append(ac);
   }
   act.insertBefore(btn('Indice', goFreeHint, 'on'), act.firstChild);
@@ -1818,12 +1823,13 @@ function goRender() {
 }
 function goPersist() { if (cur && cur.go) { store.go = goPack(cur.g); save(); } }
 function goTap(i) {
+  if (cur.duel) return goDuelTap(i);
   const g = cur.g; cur.msg = ''; cur.hl = null;
   if (cur.p) {
     const p = cur.p;
     if (g.b[i]) { cur.sel = cur.sel === i ? -1 : i; return goRender(); }
     if (p.done) return goRender();
-    if (p.test(i)) { goPlay(g, i, 1); p.done = true; p.stage = 0; cur.sel = -1; const st = store.goex || (store.goex = {}); st[cur.ex.id + g.n] = 1; save(); if (cur.rk) { goRender(); return goRankDone(); } }
+    if (p.test(i)) { goPlay(g, i, 1); p.done = true; p.stage = 0; cur.sel = -1; const st = store.goex || (store.goex = {}); st[cur.ex.id + g.n] = 1; save(); if (cur.on) { goRender(); return olDone({ t: Date.now() - p.t0, errs: p.errs, hints: p.hints }); } if (cur.rk) { goRender(); return goRankDone(); } }
     else { p.errs++; goErrRank(); cur.msg = 'Ce n’est pas le bon coup. Réfléchis ou demande un indice.'; }
     return goRender();
   }
@@ -2045,17 +2051,22 @@ function chPzStart(theme) {
   const e = chElo(), pool = CHB.pz.filter(p => !theme || p.t === theme);
   let un = pool.filter(p => !e.solved[p.f]); if (!un.length) { pool.forEach(p => delete e.solved[p.f]); un = pool; }
   const sc = un.map(p => [Math.abs(p.r - e.r) + Math.random() * 220, p]).sort((a, b) => a[0] - b[0]), it = sc[0][1];
+  chPzBegin(it, theme, false);
+}
+function chPzBegin(it, theme, on) {
   const s = chFen(it.f);
-  cur = { chess: true, kind: 'pz', theme, it, s, side: s.turn, flip: s.turn === 'b', sel: -1, errs: 0, hints: 0, stage: 0, done: false, msg: '', i: 0, last: [], tm: 0, last2: Date.now(), rated: false, gain: 0, busy: false };
+  cur = { chess: true, on, kind: 'pz', theme, it, s, side: s.turn, flip: s.turn === 'b', sel: -1, errs: 0, hints: 0, stage: 0, done: false, msg: '', i: 0, last: [], tm: 0, last2: Date.now(), rated: false, gain: 0, busy: false };
   chRender();
 }
 function chPzRate(S) {
-  const c = cur, e = chElo(); if (c.rated) return; c.rated = true;
+  const c = cur, e = chElo(); if (c.rated || c.on) return; c.rated = true;
   const E = 1 / (1 + Math.pow(10, (c.it.r - e.r) / 400)), K = e.n < 15 ? 40 : 24, d = Math.round(K * (S - E));
   e.r += d; e.n++; if (S === 1) e.w++; e.h.push(d); if (e.h.length > 30) e.h.shift(); c.gain = d; save();
 }
 function chPzFinish() {
-  const c = cur; c.done = true; c.tm += Date.now() - c.last2; chElo().solved[c.it.f] = 1;
+  const c = cur; c.done = true; c.tm += Date.now() - c.last2;
+  if (c.on) { chRender(); return olDone({ t: c.tm, errs: c.errs, hints: c.hints }); }
+  chElo().solved[c.it.f] = 1;
   if (!c.rated) chPzRate(c.hints ? 0.5 : 1); save(); chRender(); chPzRecap();
 }
 function chPzRecap() {
@@ -2114,6 +2125,7 @@ function chTry(mv) {
   chPlay(mv[0]);
 }
 function chPlay(m) {
+  if (cur.kind === 'duel') return chDuelPlay(m);
   if (cur.kind === 'pz') return chPzPlay(m);
   const c = cur, s = c.s, san = chSan(s, m); c.sel = -1;
   let ok = false;
@@ -2134,9 +2146,10 @@ function chHint() {
   c.hm = mv; c.msg = !mv ? '' : c.stage === 1 ? `Indice : bouge ${CH_PN[c.s.b[mv.f].toLowerCase()]}.` : 'Le coup est entouré : de la case de départ à la case d’arrivée.'; chRender();
 }
 function chRender() {
+  if (cur.kind === 'duel') return chDuelRender();
   const c = cur, s = c.s; app.classList.add('play'); app.innerHTML = '';
   const title = c.kind === 'pz' ? 'Problème · ' + PZ_TH[c.it.t] : c.kind === 'open' ? c.it.name : CHB[c.kind].cats[c.id].name;
-  const head = $('header'); head.append(btn('‹ Échecs', c.kind === 'pz' ? chPzMenu : chLessons), $('h2', '', title), c.kind === 'pz' ? $('span', 'chip', 'Niveau ' + c.it.r) : btn('Méthode', chHelp, 'on'));
+  const head = $('header'); head.append(btn(c.on ? '‹ Salon' : '‹ Échecs', c.on ? olLobby : c.kind === 'pz' ? chPzMenu : chLessons), $('h2', '', title), c.kind === 'pz' ? $('span', 'chip', 'Niveau ' + c.it.r) : btn('Méthode', chHelp, 'on'));
   const chips = $('div', 'chips');
   chips.append($('span', 'chip', (s.turn === 'w' ? '○ Blancs' : '● Noirs') + ' au trait'), $('span', 'chip', '✗ ' + c.errs), $('span', 'chip', '💡 ' + c.hints), ...(c.kind === 'open' ? [$('span', 'chip', `Coup ${Math.min(c.ply + 1, c.line.length)}/${c.line.length}`)] : []));
   const dots = c.sel >= 0 ? chLegal(s).filter(m => m.f === c.sel).map(m => m.t) : [];
@@ -2152,7 +2165,8 @@ function chRender() {
   if (!t) t = c.kind === 'open' ? 'Joue le coup de l’ouverture : touche une pièce, puis sa case d’arrivée.' : c.kind === 'mates' ? 'Trouve le coup qui donne mat en un coup.' : c.id === 'mat2' ? 'Trouve le coup qui force un mat en deux coups.' : 'Trouve le meilleur coup : touche une pièce, puis sa case d’arrivée.';
   msg.textContent = t; app.append(msg);
   const ac = $('div', 'row s');
-  if (c.kind === 'pz') ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', chPzReset), c.done ? btn('Suivant', () => chPzStart(c.theme), 'on') : btn('Abandonner', () => { if (!c.rated) chPzRate(0); chElo().solved[c.it.f] = 1; c.errs += c.errs ? 0 : 1; c.msg = 'Solution : ' + c.it.s[c.i] + '. Problème suivant ?'; chRender(); }));
+  if (c.kind === 'pz' && c.on) ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', chPzReset), c.done ? btn('Classement', olResults, 'on') : btn('Salon', olLobby));
+  else if (c.kind === 'pz') ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', chPzReset), c.done ? btn('Suivant', () => chPzStart(c.theme), 'on') : btn('Abandonner', () => { if (!c.rated) chPzRate(0); chElo().solved[c.it.f] = 1; c.errs += c.errs ? 0 : 1; c.msg = 'Solution : ' + c.it.s[c.i] + '. Problème suivant ?'; chRender(); }));
   else if (c.done) ac.append(btn('Suivant', () => c.kind === 'open' ? chStart('open', (c.idx + 1) % CHB.open.length) : chStart(c.kind, c.id), 'on'), btn('Rejouer', () => chStart(c.kind, c.kind === 'open' ? c.idx : c.id)), btn('Liste', chLessons));
   else ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', () => chStart(c.kind, c.kind === 'open' ? c.idx : c.id)), btn('Liste', chLessons));
   app.append(ac);
@@ -2176,7 +2190,7 @@ function chHelp() {
 /* ---------- En ligne : comptes et salons (Supabase) ---------- */
 const OL_URL = 'https://qdvmeelxsibivzlzxtet.supabase.co', OL_KEY = 'sb_publishable_x1sIKOEwKB6wYaPPB1B1wg_8D0LmHUb';
 const OL_GAMES = ['queens', 'stars', 'suguru', 'kuromasu', 'binary', 'tents'];
-const OL = { sb: null, user: null, pseudo: '', ch: null, code: '', host: false, res: {}, prog: {}, round: 0, view: '', sel: { g: 'queens', level: 1 }, sent: 0 };
+const OL = { sb: null, user: null, pseudo: '', ch: null, code: '', host: false, res: {}, prog: {}, round: 0, view: '', sel: { mode: 'race', g: 'queens', level: 1, tier: 0, L: 0, ex: 0, size: 9, th: '', dg: 'chess', dn: 9, opp: null }, sent: 0 };
 function olLoad() {
   return new Promise((ok, ko) => {
     if (window.supabase) return ok(window.supabase);
@@ -2221,6 +2235,7 @@ function olAuth(mode) {
       if (mode === 'signup' && !(r.data && r.data.session)) { msg.textContent = 'Compte créé. Ouvre l’e-mail de confirmation que tu viens de recevoir, puis reviens te connecter.'; go.disabled = false; return; }
       if (pseudo) { store.olPseudo = pseudo; save(); }
       olUser(r.data.user || (r.data.session && r.data.session.user)); if (pseudo) OL.pseudo = pseudo;
+      if (!OL.user.is_anonymous) { store.olAcct = true; save(); await olPull(); }
       OL.join ? (() => { const c = OL.join; OL.join = null; olEnter(c, false); })() : olHome();
     } catch (e) { msg.textContent = 'Connexion impossible. Vérifie ta connexion internet.'; go.disabled = false; }
   }, 'on');
@@ -2228,59 +2243,121 @@ function olAuth(mode) {
   if (mode === 'signup') app.append($('p', 'mut', 'Sans pseudo public à retenir : ton pseudo s’affiche dans les salons. Un e-mail de confirmation est envoyé.'));
 }
 function olHome() {
-  NAV = [['En ligne', null]]; OL.view = 'home'; app.innerHTML = ''; app.append(olHead('En ligne', '‹ Menu', menu));
-  app.append($('div', 'panel', `Connecté : <b>${OL.pseudo}</b>${OL.user && OL.user.is_anonymous ? ' (invité)' : ''}`));
+  NAV = [['En ligne', null]]; olFloatOff(); OL.view = 'home'; app.innerHTML = ''; app.append(olHead('En ligne', '‹ Menu', menu));
+  app.append($('div', 'panel', `Connecté : <b>${esc(OL.pseudo)}</b>${OL.user && OL.user.is_anonymous ? ' (invité)' : ''}`));
   app.append(btn('<b>Créer un salon</b><small>tu reçois un code à partager</small>', () => olEnter(olCode(), true), 'on'));
   const c = olField('Code du salon', 'text'); c.maxLength = 5; c.style.textTransform = 'uppercase'; c.className = 'inp';
   const row = $('div', 'row s'); row.append(c, btn('Rejoindre', () => { const v = c.value.trim().toUpperCase(); if (v.length >= 4) olEnter(v, false); }, 'on'));
-  app.append(row, btn('Se déconnecter', async () => { try { await OL.sb.auth.signOut(); } catch (e) {} olUser(null); olAuth('login'); }));
+  const anon = OL.user && OL.user.is_anonymous, pr = $('div', 'row s');
+  if (anon) app.append($('p', 'mut', 'Mode invité : ta progression n’est pas enregistrée en ligne et les autres ne voient pas de profil. Crée un compte pour garder ton niveau, tes Elo et ta progression sur tous tes appareils.'));
+  else { pr.append(btn('Mon profil', () => olProfile(OL.user.id, olHome), 'on'), btn('Joueurs', () => olLeague(''))); app.append(pr, $('p', 'mut', 'Ta progression est synchronisée automatiquement (' + (OL.sync || 'en attente') + ').')); }
+  app.append(row);
+  if (anon) app.append(btn('Créer un compte', async () => { try { await OL.sb.auth.signOut(); } catch (e) {} olUser(null); olAuth('signup'); }, 'on'));
+  app.append(btn('Se déconnecter', async () => { try { await OL.sb.auth.signOut(); } catch (e) {} olUser(null); store.olAcct = false; save(); olAuth('login'); }));
 }
 const olCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 function olPlayers() {
   const out = {}, st = OL.ch ? OL.ch.presenceState() : {};
-  Object.entries(st).forEach(([id, m]) => { if (m && m[0]) out[id] = { id, pseudo: m[0].pseudo, host: !!m[0].host }; });
+  Object.entries(st).forEach(([id, m]) => { if (m && m[0]) out[id] = { id, pseudo: m[0].pseudo, host: !!m[0].host, lvl: pn(m[0].lvl) }; });
   return out;
 }
 function olEnter(code, host) {
   if (OL.ch) { try { OL.sb.removeChannel(OL.ch); } catch (e) {} }
-  OL.code = code; OL.host = host; OL.res = {}; OL.prog = {}; OL.round = 0; OL.t0 = Date.now();
+  OL.code = code; OL.host = host; OL.res = {}; OL.prog = {}; OL.round = 0; OL.t0 = Date.now(); OL.duel = null;
   const ch = OL.ch = OL.sb.channel('room-' + code, { config: { broadcast: { self: true }, presence: { key: OL.user.id } } });
-  ch.on('presence', { event: 'sync' }, () => { if (OL.ch === ch && OL.view === 'lobby') olLobby(); olChip(); });
+  ch.on('presence', { event: 'sync' }, () => { if (OL.ch !== ch) return; if (OL.view === 'lobby') olLobby(); olChip(); olDuelPresence(); });
+  ch.on('broadcast', { event: 'mv' }, m => olDuelMv(m.payload));
+  ch.on('broadcast', { event: 'dm' }, m => olDuelMsg(m.payload));
   ch.on('broadcast', { event: 'start' }, m => olStart(m.payload));
   ch.on('broadcast', { event: 'prog' }, m => { OL.prog[m.payload.id] = m.payload; olChip(); olResRefresh(); });
   ch.on('broadcast', { event: 'done' }, m => { OL.res[m.payload.id] = m.payload; olChip(); olResRefresh(); });
-  ch.subscribe(async s => { if (s === 'SUBSCRIBED' && OL.ch === ch) await ch.track({ pseudo: OL.pseudo, host }); });
+  ch.subscribe(async s => { if (s === 'SUBSCRIBED' && OL.ch === ch) await ch.track({ pseudo: OL.pseudo, host, lvl: OL.user.is_anonymous ? 0 : olCalc().level }); });
   olLobby();
   if (!host) setTimeout(() => { if (OL.ch === ch && OL.view === 'lobby' && !Object.values(olPlayers()).some(p => p.host)) olLobby('Aucun salon trouvé avec ce code. Vérifie-le ou demande à l’hôte de le recréer.'); }, 6000);
 }
 function olLeave() { if (OL.ch) { try { OL.sb.removeChannel(OL.ch); } catch (e) {} OL.ch = null; } olHome(); }
 function olLobby(note) {
-  OL.view = 'lobby'; cur = null; NAV = [['En ligne', olHome], ['Salon ' + OL.code, null]]; theme('queens'); app.classList.remove('enq', 'play'); app.innerHTML = '';
+  olFloatOff(); if (OL.duel && !OL.duel.over) olDm('resign'); OL.duel = null; OL.view = 'lobby'; cur = null; NAV = [['En ligne', olHome], ['Salon ' + OL.code, null]]; theme('queens'); app.classList.remove('enq', 'play'); app.innerHTML = '';
   app.append(olHead('Salon', '‹ Quitter', olLeave));
   const link = location.origin + location.pathname + '#salon=' + OL.code;
   const pc = $('div', 'panel'); pc.innerHTML = `<div class="mut">Code du salon</div><b style="font:700 34px var(--fd);letter-spacing:.15em">${OL.code}</b>`;
   const sh = btn('Partager le lien', async () => { try { if (navigator.share) await navigator.share({ title: 'ClemGrid', text: 'Rejoins mon salon ClemGrid : ' + OL.code, url: link }); else { await navigator.clipboard.writeText(link); sh.textContent = 'Lien copié'; } } catch (e) {} });
   pc.append(sh); app.append(pc);
-  const pl = olPlayers(), list = $('div', 'panel'); list.innerHTML = '<div class="mut">Joueurs connectés</div>' + (Object.values(pl).map(p => `<div>${p.host ? '👑 ' : '• '}${p.pseudo}${p.id === OL.user.id ? ' (toi)' : ''}</div>`).join('') || '<div class="mut">connexion…</div>');
+  const pl = olPlayers(), list = $('div', 'panel'); list.innerHTML = '<div class="mut">Joueurs connectés (touche un nom pour voir son profil)</div>'; Object.values(pl).forEach(p => { const b = btn(`${p.host ? '👑 ' : '• '}${esc(p.pseudo)} · ${p.lvl ? 'Niv. ' + p.lvl : 'invité'}${p.id === OL.user.id ? ' (toi)' : ''}`, () => olProfile(p.id, olLobby)); b.style.cssText = 'display:block;width:100%;text-align:left;margin:3px 0'; list.append(b); }); if (!Object.keys(pl).length) list.append($('div', 'mut', 'connexion…'));
   app.append(list); if (note) app.append($('p', 'mut', note));
-  if (!OL.host) { app.append($('p', 'mut', 'En attente de l’hôte : il choisit le jeu et lance la manche.')); return; }
-  const g = $('div', 'tg'); OL_GAMES.forEach(k => g.append(btn(`<b>${GAMES[k].name}</b>`, () => { OL.sel.g = k; olLobby(); }, OL.sel.g === k ? 'on' : '')));
-  const lv = $('div', 'row s'); LEVELS.slice(0, E.levelsOf(OL.sel.g)).forEach((l, i) => lv.append(btn(`${l} ${sizeText(OL.sel.g, i)}`, () => { OL.sel.level = i + 1; olLobby(); }, OL.sel.level === i + 1 ? 'on' : '')));
-  const msg = $('div', 'mut'), go = btn('Lancer la manche', async () => {
-    go.disabled = true; msg.textContent = 'Préparation d’une grille à solution unique…';
-    const p = await generate(OL.sel.g, OL.sel.level); if (!p) { msg.textContent = 'La grille n’a pas pu être créée, réessaie.'; go.disabled = false; return; }
-    OL.ch.send({ type: 'broadcast', event: 'start', payload: { g: OL.sel.g, level: OL.sel.level, p, round: Date.now() } });
+  if (!OL.host) { app.append($('p', 'mut', 'En attente de l’hôte : il choisit le jeu et lance la manche ou le match.')); return; }
+  const S = OL.sel, tabs = $('div', 'row s'), msg = $('div', 'mut');
+  tabs.append(btn('Course', () => { S.mode = 'race'; olLobby(); }, S.mode === 'race' ? 'on' : ''), btn('Duel 1v1', () => { S.mode = 'duel'; olLobby(); }, S.mode === 'duel' ? 'on' : ''));
+  app.append(tabs);
+  if (S.mode === 'duel') {
+    const g = $('div', 'tg'); [['chess', 'Échecs'], ['go', 'Go']].forEach(([k, l]) => g.append(btn(`<b>${l}</b>`, () => { S.dg = k; olLobby(); }, S.dg === k ? 'on' : ''))); app.append(g);
+    if (S.dg === 'go') { const r = $('div', 'row s'); GO_SIZES.forEach(([n]) => r.append(btn(n + '×' + n, () => { S.dn = n; olLobby(); }, S.dn === n ? 'on' : ''))); app.append(r); }
+    const others = Object.values(pl).filter(p => p.id !== OL.user.id);
+    if (others.length > 1) { const r = $('div', 'row s'); others.forEach(p => r.append(btn(p.pseudo, () => { S.opp = p.id; olLobby(); }, (S.opp || others[0].id) === p.id ? 'on' : ''))); app.append($('p', 'mut', 'Adversaire :'), r); }
+    app.append($('p', 'mut', others.length ? 'Les couleurs sont tirées au hasard.' : 'Attends qu’un deuxième joueur rejoigne le salon avec le code.'));
+  } else {
+    const g = $('div', 'tg'); OLC.forEach(k => g.append(btn(`<b>${olName(k)}</b>`, () => { S.g = k; olLobby(); }, S.g === k ? 'on' : ''))); app.append(g);
+    if (OL_GAMES.includes(S.g) || S.g === 'clues') { const lv = $('div', 'row s'), nl = E.levelsOf(S.g); if (S.level > nl) S.level = 1; LEVELS.slice(0, nl).forEach((l, i) => lv.append(btn(`${l} ${sizeText(S.g, i)}`, () => { S.level = i + 1; olLobby(); }, S.level === i + 1 ? 'on' : ''))); app.append(lv); }
+    if (S.g === 'sdk') { const r = $('div', 'row s'), r2 = $('div', 'row s'); TIERS.forEach((n, i) => r.append(btn(n, () => { S.tier = i; olLobby(); }, S.tier === i ? 'on' : ''))); [0, 1, 2, 3].forEach(L => r2.append(btn('Niveau ' + L, () => { S.L = L; olLobby(); }, S.L === L ? 'on' : ''))); app.append(r, r2, $('p', 'mut', 'Technique tirée au hasard : tout le monde repère le même motif.')); }
+    if (S.g === 'goex') { const g2 = $('div', 'tg'); GO_EXLIST.forEach((x, i) => g2.append(btn(x.name, () => { S.ex = i; olLobby(); }, S.ex === i ? 'on' : ''))); const r = $('div', 'row s'); GO_SIZES.forEach(([n]) => r.append(btn(n + '×' + n, () => { S.size = n; olLobby(); }, S.size === n ? 'on' : ''))); app.append(g2, r); }
+    if (S.g === 'chpz') { const r = $('div', 'row s'); [['', 'Mélange'], ['open', 'Ouverture'], ['mid', 'Milieu'], ['mat', 'Mat']].forEach(([k, l]) => r.append(btn(l, () => { S.th = k; olLobby(); }, S.th === k ? 'on' : ''))); app.append(r); }
+  }
+  const go = btn(S.mode === 'duel' ? 'Lancer le match' : 'Lancer la manche', async () => {
+    go.disabled = true; msg.textContent = 'Préparation…';
+    const err = await olLaunch(); if (err) { msg.textContent = err; go.disabled = false; }
   }, 'on');
-  app.append(g, lv, go, msg);
+  app.append(go, msg);
 }
+const OLC = ['queens', 'stars', 'suguru', 'kuromasu', 'binary', 'tents', 'clues', 'sdk', 'goex', 'chpz'];
+const olName = k => ({ sdk: 'Sudoku', goex: 'Go (exercice)', chpz: 'Échecs (problème)' })[k] || GAMES[k].name;
+async function olLaunch() {
+  const S = OL.sel, round = Date.now(), seed = Math.floor(Math.random() * 4e9), send = payload => OL.ch.send({ type: 'broadcast', event: 'start', payload: Object.assign({ round }, payload) });
+  if (S.mode === 'duel') {
+    const others = Object.values(olPlayers()).filter(p => p.id !== OL.user.id), opp = others.find(p => p.id === S.opp) || others[0];
+    if (!opp) return 'Il faut un deuxième joueur dans le salon.';
+    send({ kind: 'duel', game: S.dg, n: S.dn, a: OL.user.id, b: opp.id, white: Math.random() < 0.5 ? OL.user.id : opp.id }); return '';
+  }
+  if (OL_GAMES.includes(S.g) || S.g === 'clues') {
+    const p = await generate(S.g, S.level); if (!p) return 'La grille n’a pas pu être créée, réessaie.';
+    send(S.g === 'clues' ? { kind: 'clues', level: S.level, p } : { kind: 'grid', g: S.g, level: S.level, p }); return '';
+  }
+  if (S.g === 'sdk') {
+    let pool = SDK.filter(e => e.L === S.L && TECH.find(a => a[0] === e.t)[3] === S.tier); if (!pool.length) return 'Aucune grille pour ce choix.';
+    const u = pool.filter(e => e.u); if (u.length >= 3) pool = u; const e = pool[Math.floor(Math.random() * pool.length)];
+    send({ kind: 'sdk', t: e.t, L: e.L, v: e.v, seed }); return '';
+  }
+  if (S.g === 'goex') { send({ kind: 'goex', id: GO_EXLIST[S.ex].id, n: S.size, seed }); return ''; }
+  const pool = CHB.pz.filter(p => !S.th || p.t === S.th), it = pool[Math.floor(Math.random() * pool.length)];
+  send({ kind: 'chpz', f: it.f }); return '';
+}
+function olFloat() {
+  let e = document.getElementById('olf');
+  if (!e) { e = $('div'); e.id = 'olf'; e.style.cssText = 'position:fixed;top:calc(2px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;font:600 11px system-ui;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis'; document.body.append(e); }
+  e.textContent = olChipText();
+}
+function olFloatOff() { const e = document.getElementById('olf'); if (e) e.remove(); }
 function olStart(m) {
-  if (!m || m.round === OL.round) return; OL.round = m.round; OL.res = {}; OL.prog = {}; OL.view = 'game';
-  const { g, level, p } = m, n = p.N * p.N, key = 'o_' + g;
-  store.games[key] = { p, v: Array(n).fill(0), notes: Array(n).fill(0), cm: Array(n).fill(0), hist: [], done: false };
-  open(g, level, key, true);
-  NAV = [['En ligne', olHome], ['Salon ' + OL.code, olLobby], [GAMES[g].name, null]];
+  if (!m || m.round === OL.round) return; OL.round = m.round; OL.res = {}; OL.prog = {}; OL.view = 'game'; OL.duel = null; olFloatOff();
+  const k = m.kind || 'grid', nav = n => { NAV = [['En ligne', olHome], ['Salon ' + OL.code, olLobby], [n, null]]; };
+  if (k === 'grid') {
+    const { g, level, p } = m, n = p.N * p.N, key = 'o_' + g;
+    store.games[key] = { p, v: Array(n).fill(0), notes: Array(n).fill(0), cm: Array(n).fill(0), hist: [], done: false };
+    open(g, level, key, true); nav(GAMES[g].name);
+  } else if (k === 'clues') {
+    const p = m.p; store.games.o_clues = { p, rev: initRev(p), order: [p.start], errors: 0, done: false };
+    open('clues', m.level, 'o_clues', true); nav('Enquête');
+  } else if (k === 'sdk') {
+    const e = SDK.find(x => x.t === m.t && x.L === m.L && x.v === m.v); if (!e) { OL.view = 'lobby'; return olLobby('Ta version de l’app est différente : mets-la à jour pour jouer ce mode.'); }
+    sdkLaunch(e, m.t, m.L, 'play', null, true, m.seed); nav('Sudoku'); olFloat();
+  } else if (k === 'goex') { goExOn(m); nav('Go'); olFloat(); }
+  else if (k === 'chpz') {
+    const it = CHB.pz.find(x => x.f === m.f); if (!it) { OL.view = 'lobby'; return olLobby('Ta version de l’app est différente : mets-la à jour pour jouer ce mode.'); }
+    chPzBegin(it, '', true); nav('Échecs'); olFloat();
+  } else if (k === 'duel') olDuelStart(m);
 }
 function olPct() {
+  if (!cur || !cur.G) return 0;
+  if (cur.g === 'clues') return Math.round(100 * cur.G.rev.filter(Boolean).length / cur.G.p.n);
   const { g, G } = cur, { p, v } = G, T = [];
   p.sol.forEach((s, i) => { if (g === 'suguru' ? !p.given[i] : g === 'binary' ? p.given[i] < 0 : s === 1) T.push(i); });
   const ok = T.filter(i => g === 'suguru' ? v[i] === p.sol[i] : g === 'binary' ? v[i] - 1 === p.sol[i] : v[i] === 2).length;
@@ -2292,8 +2369,8 @@ function olChipText() {
   const me = OL.user && OL.user.id, pl = olPlayers(), o = Object.values(pl).filter(p => p.id !== me).map(p => { const r = OL.res[p.id], g = OL.prog[p.id]; return p.pseudo + ' ' + (r ? '✓' : (g ? g.pct : 0) + '%'); });
   return '👥 ' + (o.length ? o.slice(0, 3).join(' · ') : 'seul') + (o.length > 3 ? ' +' + (o.length - 3) : '');
 }
-function olChip() { document.querySelectorAll('.olc').forEach(e => e.textContent = olChipText()); }
-function olDone() { const s = st(); olSend('done', { t: s.t, errs: errCount(), hints: s.hints }); olSend('prog', { pct: 100 }); setTimeout(olResults, 400); }
+function olChip() { document.querySelectorAll('.olc').forEach(e => e.textContent = olChipText()); if (document.getElementById('olf')) olFloat(); }
+function olDone(sx) { const o = store.ol || (store.ol = {}); o.races = (o.races || 0) + 1; save(); const q = sx || (() => { const s = st(); return { t: s.t, errs: errCount(), hints: s.hints }; })(); olSend('done', q); olSend('prog', { pct: 100 }); setTimeout(olResults, 400); }
 const olScore = r => r.t + 15000 * r.errs + 30000 * r.hints;
 function olResults() {
   const old = document.getElementById('olres'); if (old) old.remove();
@@ -2307,7 +2384,7 @@ function olResRefresh() {
   const pl = olPlayers(), ids = new Set([...Object.keys(pl), ...Object.keys(OL.res), ...Object.keys(OL.prog)]);
   const rows = [...ids].map(id => ({ id, pseudo: (pl[id] || OL.res[id] || OL.prog[id] || {}).pseudo || '?', r: OL.res[id], pct: (OL.prog[id] || {}).pct || 0 }));
   rows.sort((a, b) => a.r && b.r ? olScore(a.r) - olScore(b.r) : a.r ? -1 : b.r ? 1 : b.pct - a.pct);
-  let k = 0; body.innerHTML = rows.map(w => w.r ? `<div>${['🥇', '🥈', '🥉'][k++] || (++k && '•')} <b>${w.pseudo}</b> ⏱ ${mmss(w.r.t)} · ✗ ${w.r.errs} · 💡 ${w.r.hints}</div>` : `<div class="mut">… ${w.pseudo} : en jeu ${w.pct}%</div>`).join('') + '<p class="mut">Classement : temps + 15 s par erreur + 30 s par indice.</p>';
+  let k = 0; body.innerHTML = rows.map(w => w.r ? `<div>${['🥇', '🥈', '🥉'][k++] || (++k && '•')} <b>${esc(w.pseudo)}</b> ⏱ ${mmss(w.r.t)} · ✗ ${w.r.errs} · 💡 ${w.r.hints}</div>` : `<div class="mut">… ${esc(w.pseudo)} : en jeu ${w.pct}%</div>`).join('') + '<p class="mut">Classement : temps + 15 s par erreur + 30 s par indice.</p>';
 }
 async function olFromLink() {
   const m = /^#salon=([A-Za-z0-9]{4,6})$/.exec(location.hash); if (!m) return false;
@@ -2319,7 +2396,207 @@ async function olFromLink() {
   return true;
 }
 
+/* ---------- Duels 1v1 (échecs, Go) ---------- */
+function olDuelStart(m) {
+  const me = OL.user.id; if (m.a !== me && m.b !== me) { OL.view = 'lobby'; return olLobby('Un match vient de commencer entre deux joueurs du salon.'); }
+  const opp = m.a === me ? m.b : m.a, pl = olPlayers();
+  OL.duel = { game: m.game, n: m.n, opp, oppName: (pl[opp] || {}).pseudo || 'Adversaire', white: m.white, color: m.white === me ? 1 : 2, over: false, round: m.round, a: m.a, gone: false };
+  NAV = [['En ligne', olHome], ['Salon ' + OL.code, olLobby], ['Match', null]];
+  if (m.game === 'chess') { const s = chFen(CH_START); cur = { chess: true, kind: 'duel', s, side: m.white === me ? 'w' : 'b', flip: m.white !== me, sel: -1, errs: 0, hints: 0, done: false, msg: '', ply: 0, last: [], pos: [chPosKey(s)], busy: false }; chRender(); }
+  else { cur = { go: true, g: goNew(m.n), mode: 'play', sel: -1, msg: '', duel: OL.duel, passes: 0 }; goRender(); }
+}
+const chPosKey = s => chToFen(s).split(' ').slice(0, 4).join(' ');
+function chInsuf(s) { const ps = s.b.filter(p => p && p.toLowerCase() !== 'k'); return !ps.length || (ps.length === 1 && 'bn'.includes(ps[0].toLowerCase())); }
+function olDuelMv(p) {
+  const D = OL.duel; if (!D || D.over || !p || p.round !== D.round || p.id === OL.user.id || !cur) return;
+  if (D.game === 'chess' && cur.kind === 'duel') {
+    const m = chLegal(cur.s).find(x => x.f === p.f && x.t === p.t && (x.p || '') === (p.p || '')); if (m) { cur.sel = -1; chDuelApply(m); }
+  } else if (D.game === 'go' && cur.duel) {
+    const g = cur.g;
+    if (p.pass) { goPass(g); cur.passes++; if (cur.passes >= 2) goDuelScore(); } else { if (goPlay(g, p.i, 3 - D.color)) return; cur.passes = 0; }
+    cur.sel = -1; goRender();
+  }
+}
+function olDuelEnd(why, winnerIsMe) {
+  const D = OL.duel; if (!D || D.over) return; D.over = true; cur.done = true; cur.ended = true;
+  cur.result = winnerIsMe === null ? 'Match nul' : winnerIsMe ? 'Victoire !' : 'Défaite'; cur.why = why; olRecordDuel(D.game, winnerIsMe === null ? 'd' : winnerIsMe ? 'w' : 'l');
+  D.game === 'chess' ? chRender() : goRender();
+}
+function olDuelMsg(p) {
+  const D = OL.duel; if (!D || !p || p.round !== D.round || p.id === OL.user.id) return;
+  if (p.type === 'resign') olDuelEnd('Ton adversaire abandonne.', true);
+  else if (p.type === 'drawoffer') { cur.drawIn = true; cur.msg = 'Ton adversaire propose la nulle.'; D.game === 'chess' ? chRender() : goRender(); }
+  else if (p.type === 'drawyes') olDuelEnd('Nulle acceptée.', null);
+  else if (p.type === 'drawno') { cur.drawOut = false; cur.msg = 'Nulle refusée.'; D.game === 'chess' ? chRender() : goRender(); }
+}
+function olDuelPresence() {
+  const D = OL.duel; if (!D || D.over || !cur) return;
+  const gone = !olPlayers()[D.opp]; if (gone !== D.gone) { D.gone = gone; cur.msg = gone ? 'Ton adversaire est déconnecté.' : 'Ton adversaire est de retour.'; D.game === 'chess' ? chRender() : goRender(); }
+}
+function olDm(type) { olSend('dm', { type, round: OL.duel.round }); }
+function olDuelLeave() { if (OL.duel && !OL.duel.over) olDm('resign'); OL.duel = null; olLobby(); }
+function olDuelActions(act) {
+  const D = OL.duel, c = cur;
+  if (D.over) {
+    if (OL.host) act.append(btn('Revanche', () => OL.ch.send({ type: 'broadcast', event: 'start', payload: { kind: 'duel', game: D.game, n: D.n, a: D.a, b: D.opp, white: D.white === D.a ? D.opp : D.a, round: Date.now() } }), 'on'));
+    else act.append($('span', 'mut', 'L’hôte peut lancer une revanche.'));
+    act.append(btn('Salon', () => { OL.duel = null; olLobby(); })); return;
+  }
+  if (c.drawIn) { act.append(btn('Accepter la nulle', () => { olDm('drawyes'); olDuelEnd('Nulle acceptée.', null); }, 'on'), btn('Refuser', () => { c.drawIn = false; olDm('drawno'); c.msg = ''; D.game === 'chess' ? chRender() : goRender(); })); return; }
+  if (D.game === 'go') act.append(btn('Passer', goDuelPass));
+  act.append(btn(c.drawOut ? 'Nulle proposée' : 'Proposer nulle', () => { if (c.drawOut) return; c.drawOut = true; olDm('drawoffer'); c.msg = 'Nulle proposée.'; D.game === 'chess' ? chRender() : goRender(); }));
+  const rb = btn(c.sure ? 'Confirmer l’abandon' : 'Abandonner', () => { if (!c.sure) { c.sure = true; return D.game === 'chess' ? chRender() : goRender(); } olDm('resign'); olDuelEnd('Tu as abandonné.', false); }, c.sure ? 'on' : ''); act.append(rb);
+  if (D.gone) act.append(btn('Réclamer la victoire', () => olDuelEnd('Adversaire absent.', true), 'on'));
+}
+/* échecs */
+function chDuelPlay(m) {
+  const c = cur; if (c.done || c.s.turn !== c.side) return; c.sel = -1; c.sure = false; c.drawIn = false;
+  olSend('mv', { round: OL.duel.round, f: m.f, t: m.t, p: m.p || '' }); chDuelApply(m);
+}
+function chDuelApply(m) {
+  const c = cur; c.last = [m.f, m.t]; c.s = chMake(c.s, m); c.ply++; const k = chPosKey(c.s); c.pos.push(k); c.msg = ''; c.drawOut = false;
+  const lg = chLegal(c.s), me = c.s.turn === c.side;
+  if (!lg.length) return chInCheck(c.s, c.s.turn) ? olDuelEnd('Échec et mat.', !me) : olDuelEnd('Pat.', null);
+  if (c.s.hm >= 100) return olDuelEnd('Règle des 50 coups.', null);
+  if (c.pos.filter(x => x === k).length >= 3) return olDuelEnd('Triple répétition.', null);
+  if (chInsuf(c.s)) return olDuelEnd('Matériel insuffisant.', null);
+  chRender();
+}
+function chDuelRender() {
+  const c = cur, s = c.s, D = OL.duel; app.classList.add('play'); app.innerHTML = '';
+  const head = $('header'); head.append(btn('‹ Salon', olDuelLeave), $('h2', '', 'Match 1v1'), $('span', 'mut', 'vs ' + D.oppName));
+  const chips = $('div', 'chips'), mine = s.turn === c.side;
+  chips.append($('span', 'chip pr', (s.turn === 'w' ? '○ Blancs' : '● Noirs') + (c.done ? '' : mine ? ' · à toi' : ' · à lui')), $('span', 'chip', 'Tu joues ' + (c.side === 'w' ? '○' : '●')), $('span', 'chip', 'Coup ' + (Math.floor(c.ply / 2) + 1)), ...(chInCheck(s, s.turn) && !c.done ? [$('span', 'chip', '⚠ Échec')] : []));
+  const dots = c.sel >= 0 ? chLegal(s).filter(m => m.f === c.sel).map(m => m.t) : [];
+  const wrap = $('div', 'gob chess'); wrap.innerHTML = chSvg({ s, flip: c.flip, sel: c.sel, dots, last: c.last, hint: [] });
+  wrap.onclick = ev => { const r = wrap.getBoundingClientRect(), u = r.width / 8; let col = Math.floor((ev.clientX - r.left) / u), row = Math.floor((ev.clientY - r.top) / u); if (c.flip) { col = 7 - col; row = 7 - row; } if (col < 0 || col > 7 || row < 0 || row > 7) return; c.sure = false; chTap(row * 8 + col); };
+  app.append(head, chips, wrap);
+  const msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
+  if (c.done) { msg.classList.add('win'); msg.textContent = c.result + ' ' + c.why; } else msg.textContent = c.msg || (mine ? 'À toi de jouer : touche une pièce, puis sa case d’arrivée.' : 'Ton adversaire réfléchit…');
+  app.append(msg); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
+}
+/* Go */
+function goDuelRender() {
+  const c = cur, g = c.g, n = g.n, D = c.duel; app.classList.add('play'); app.innerHTML = '';
+  const head = $('header'); head.append(btn('‹ Salon', olDuelLeave), $('h2', '', `Go ${n}×${n}`), $('span', 'mut', 'vs ' + D.oppName));
+  const chips = $('div', 'chips'), mine = g.turn === D.color;
+  chips.append($('span', 'chip pr', (g.turn === 1 ? '● Noir' : '○ Blanc') + (c.done ? '' : mine ? ' · à toi' : ' · à lui')), $('span', 'chip', 'Tu es ' + (D.color === 1 ? '●' : '○')), $('span', 'chip', '● prises ' + g.caps[1]), $('span', 'chip', '○ prises ' + g.caps[2]));
+  const halo = [], mk = [];
+  if (c.sel >= 0 && g.b[c.sel]) { const gr = goGroup(g, c.sel); gr.stones.forEach(i => halo.push([i, '#1f6fe0'])); gr.libs.forEach(i => mk.push([i % n, i / n | 0, 'lib'])); } else c.sel = -1;
+  if (g.ko >= 0) mk.push([g.ko % n, g.ko / n | 0, 'ko']);
+  const wrap = $('div', 'gob'); wrap.innerHTML = goSvg({ n, b: g.b, halo, badge: [], mk, num: [], coords: goOpt.coords, terr: !!c.ended, last: g.last });
+  wrap.onclick = ev => { const r = wrap.getBoundingClientRect(), u = r.width / (n + 1), x = Math.round((ev.clientX - r.left) / u) - 1, y = Math.round((ev.clientY - r.top) / u) - 1; if (x < 0 || y < 0 || x >= n || y >= n) return; c.sure = false; goTap(y * n + x); };
+  app.append(head, chips, wrap);
+  const msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
+  if (c.done) { msg.classList.add('win'); msg.textContent = c.result + ' ' + c.why; } else msg.textContent = c.msg || (c.passes ? 'Ton adversaire a passé. Passe aussi pour terminer, ou continue.' : mine ? 'À toi de jouer.' : 'Ton adversaire réfléchit…');
+  app.append(msg); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
+}
+function goDuelTap(i) {
+  const c = cur, g = c.g, D = c.duel; c.msg = ''; c.drawIn = false;
+  if (D.over) return goRender();
+  if (g.b[i]) { c.sel = c.sel === i ? -1 : i; return goRender(); }
+  if (g.turn !== D.color) { c.msg = 'Ce n’est pas ton tour.'; return goRender(); }
+  const r = goPlay(g, i, D.color);
+  if (r) { c.msg = r === 'ko' ? 'Ko : tu ne peux pas reprendre tout de suite.' : r === 'suicide' ? 'Suicide : ce coup ne laisse aucune liberté.' : ''; return goRender(); }
+  c.passes = 0; c.sel = -1; c.drawOut = false; olSend('mv', { round: D.round, i });
+  const gr = goGroup(g, i); if (gr.libs.size === 1) c.msg = 'Attention : ta pierre est en atari.';
+  goRender();
+}
+function goDuelPass() {
+  const c = cur, g = c.g, D = c.duel; if (D.over || g.turn !== D.color) { c.msg = 'Ce n’est pas ton tour.'; return goRender(); }
+  goPass(g); c.passes++; c.sel = -1; olSend('mv', { round: D.round, pass: 1 }); if (c.passes >= 2) goDuelScore(); goRender();
+}
+function goDuelScore() {
+  const c = cur, g = c.g, tr = goTerritory(g), b = tr.t[1] + g.caps[1], w = tr.t[2] + g.caps[2] + 6.5, me = c.duel.color;
+  olDuelEnd(`Estimation : Noir ${b} · Blanc ${w} (komi 6,5). Les pierres mortes doivent avoir été capturées.`, (b > w ? 1 : 2) === me);
+}
+
+/* ---------- Profils : niveau, progression, synchronisation ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pn = v => Math.max(0, Math.min(1e9, Math.floor(+v || 0)));
+function olCalc() {
+  const w = store.wins || {}, ol = store.ol || {}, duelW = ['chess', 'go'].reduce((a, k) => a + pn(((ol.duels || {})[k] || {}).w), 0);
+  const ranked = ['sdkElo', 'goElo', 'chessElo'].reduce((a, k) => a + (store[k] ? pn(store[k].n) : 0), 0);
+  const xp = Object.values(w).reduce((a, b) => a + pn(b), 0) * 20 + Object.keys(store.sdk || {}).length * 15 + Object.keys(store.goex || {}).length * 12 + Object.keys(store.chess || {}).length * 8 + ranked * 6 + pn(ol.races) * 10 + duelW * 25;
+  return { xp, level: Math.floor(Math.sqrt(xp / 30)) + 1 };
+}
+function olStats() {
+  const c = olCalc(), el = k => store[k] ? { r: pn(store[k].r), n: pn(store[k].n), w: pn(store[k].w) } : null;
+  return { xp: c.xp, level: c.level, stats: {
+    wins: store.wins || {}, wl: store.wl || {},
+    sdk: { done: Object.keys(store.sdk || {}).length, total: new Set(SDK.map(e => e.t + e.L)).size },
+    goex: { done: Object.keys(store.goex || {}).length, total: GO_EXLIST.length * GO_SIZES.length },
+    chess: { done: Object.keys(store.chess || {}).length, total: CHB.open.length + CHB.mates.items.length + CHB.mid.items.length },
+    elo: { sdk: el('sdkElo'), go: el('goElo'), chess: el('chessElo') }, ol: store.ol || {} } };
+}
+const olProgData = () => ({ wins: store.wins, wl: store.wl, sdk: store.sdk, goex: store.goex, chess: store.chess, sdkElo: store.sdkElo, goElo: store.goElo, chessElo: store.chessElo, ol: store.ol });
+let olSyncT = 0;
+function olSyncSoon() { if (!store.olAcct) return; clearTimeout(olSyncT); olSyncT = setTimeout(olPush, 4000); }
+async function olPush() {
+  if (!OL.sb || !OL.user || OL.user.is_anonymous) return;
+  const c = olStats(), now = new Date().toISOString();
+  try {
+    const r1 = await OL.sb.from('profils').upsert({ id: OL.user.id, pseudo: OL.pseudo, niveau: c.level, xp: c.xp, stats: c.stats, maj: now }, { onConflict: 'id' });
+    const r2 = await OL.sb.from('progressions').upsert({ id: OL.user.id, data: olProgData(), maj: now }, { onConflict: 'id' });
+    const er = r1.error || r2.error; OL.sync = er ? 'erreur : ' + olErr(er) : 'synchronisé à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { OL.sync = 'hors ligne'; }
+}
+function olErr(e) { const m = (e && (e.message || '')) + ' ' + (e && e.code || ''); return /PGRST205|42P01|does not exist|schema cache|relation/i.test(m) ? 'les tables de profils ne sont pas encore créées (script SQL à lancer dans Supabase)' : (e && e.message) || 'inconnue'; }
+function olMerge(d) {
+  const mx = (a, b) => { a = a || {}; Object.entries(b || {}).forEach(([k, v]) => { a[k] = Math.max(pn(a[k]), pn(v)); }); return a; };
+  store.wins = mx(store.wins, d.wins); store.wl = mx(store.wl, d.wl);
+  store.sdk = Object.assign({}, d.sdk, store.sdk); store.goex = Object.assign({}, d.goex, store.goex); store.chess = Object.assign({}, d.chess, store.chess);
+  ['sdkElo', 'goElo', 'chessElo'].forEach(k => { const a = store[k], b = d[k]; if (b && (!a || pn(b.n) > pn(a.n))) store[k] = Object.assign({}, b, { solved: Object.assign({}, a && a.solved, b.solved) }); else if (a && b) a.solved = Object.assign({}, b.solved, a.solved); });
+  const o = store.ol = store.ol || {}, p = d.ol || {}; o.races = Math.max(pn(o.races), pn(p.races)); o.duels = o.duels || {};
+  ['chess', 'go'].forEach(g => { const x = o.duels[g] = o.duels[g] || { w: 0, l: 0, d: 0 }, y = (p.duels || {})[g] || {}; ['w', 'l', 'd'].forEach(k => { x[k] = Math.max(pn(x[k]), pn(y[k])); }); });
+  save();
+}
+async function olPull() {
+  try { const r = await OL.sb.from('progressions').select('data').eq('id', OL.user.id).maybeSingle(); if (r.data && r.data.data) olMerge(r.data.data); } catch (e) {}
+  await olPush();
+}
+async function olBoot() { if (!store.olAcct) return; if (await olInit() && OL.user && !OL.user.is_anonymous) olPull(); }
+function olRecordDuel(game, res) { const o = store.ol = store.ol || {}; o.duels = o.duels || {}; const x = o.duels[game] = o.duels[game] || { w: 0, l: 0, d: 0 }; x[res]++; save(); }
+function olBar(v, max) { return `<progress value="${pn(v)}" max="${Math.max(1, pn(max))}" style="width:100%;height:8px"></progress>`; }
+function olProfileView(row, box) {
+  const S = row.stats || {}, w = S.wins || {}, wl = S.wl || {}, lv = Math.max(1, pn(row.niveau)), xp = pn(row.xp), base = 30 * (lv - 1) * (lv - 1), nx = 30 * lv * lv;
+  const top = $('div', 'panel'); top.innerHTML = `<b style="font:700 26px var(--fd)">${esc(row.pseudo)}</b><br>Niveau <b>${lv}</b> · ${xp} XP${olBar(xp - base, nx - base)}<span class="mut">${nx - xp} XP avant le niveau ${lv + 1}</span>`; box.append(top);
+  const grid = $('div', 'panel'); grid.innerHTML = '<b>Jeux de grille</b>' + [...OL_GAMES, 'clues'].map(k => { const lvls = LEVELS.map((l, i) => pn(wl[k + (i + 1)])).map((n, i) => `${LEVELS[i]} ${n}`).join(' · '); return `<div>${GAMES[k].name} : <b>${pn(w[k])}</b> réussie${pn(w[k]) > 1 ? 's' : ''}<br><span class="mut">${Object.keys(wl).some(x => x.startsWith(k)) ? lvls : ''}</span></div>`; }).join(''); box.append(grid);
+  const E = S.elo || {}, line = (t, p, e) => { p = p || { done: 0, total: 1 }; return `<div>${t} : ${pn(p.done)}/${pn(p.total)}${olBar(p.done, p.total)}${e ? `<span class="mut">Elo ${pn(e.r)} · ${pn(e.n)} problèmes classés</span>` : '<span class="mut">pas de problème classé joué</span>'}</div>`; };
+  const ex = $('div', 'panel'); ex.innerHTML = '<b>Exercices</b>' + line('Sudoku (techniques)', S.sdk, E.sdk) + line('Go (exercices)', S.goex, E.go) + line('Échecs (leçons)', S.chess, E.chess); box.append(ex);
+  const o = S.ol || {}, d = o.duels || {}, f = g => { const x = d[g] || {}; return `${pn(x.w)} V · ${pn(x.l)} D · ${pn(x.d)} N`; };
+  const on = $('div', 'panel'); on.innerHTML = `<b>En ligne</b><div>Courses terminées : ${pn(o.races)}</div><div>Duels d’échecs : ${f('chess')}</div><div>Duels de Go : ${f('go')}</div>`; box.append(on);
+}
+async function olProfile(id, back) {
+  NAV = [['En ligne', olHome], ['Profil', null]]; olFloatOff(); OL.view = 'profile'; app.innerHTML = ''; app.classList.remove('enq', 'play'); theme('queens');
+  const head = olHead('Profil', '‹ Retour', back || olHome), box = $('div'); box.style.cssText = 'overflow:auto;min-height:0;flex:1'; app.append(head, box);
+  const pn1 = $('div', 'panel', 'Chargement…'); box.append(pn1);
+  let row = null;
+  if (OL.user && id === OL.user.id) { if (OL.user.is_anonymous) { pn1.textContent = 'Tu joues en invité : pas de profil. Crée un compte pour en avoir un.'; return; } const c = olStats(); row = { pseudo: OL.pseudo, niveau: c.level, xp: c.xp, stats: c.stats }; }
+  else {
+    try { const r = await OL.sb.from('profils').select('pseudo,niveau,xp,stats,maj').eq('id', id).maybeSingle(); if (r.error) { pn1.textContent = 'Profil indisponible : ' + olErr(r.error); return; } row = r.data; } catch (e) { pn1.textContent = 'Connexion impossible.'; return; }
+    if (!row) { pn1.textContent = 'Ce joueur joue en invité ou n’a pas encore de profil.'; return; }
+  }
+  if (OL.view !== 'profile') return; box.innerHTML = ''; olProfileView(row, box);
+  if (OL.user && id === OL.user.id) box.append($('p', 'mut', 'Synchronisation : ' + (OL.sync || 'en attente') + '.'));
+}
+async function olLeague(q) {
+  NAV = [['En ligne', olHome], ['Joueurs', null]]; olFloatOff(); OL.view = 'league'; app.innerHTML = ''; app.append(olHead('Joueurs', '‹ Retour', olHome));
+  const s = olField('Chercher un pseudo', 'text', q || ''); const row = $('div', 'row s'); row.append(s, btn('OK', () => olLeague(s.value.trim()), 'on')); app.append(row);
+  const box = $('div', 'panel', 'Chargement…'); app.append(box);
+  try {
+    let qy = OL.sb.from('profils').select('id,pseudo,niveau,xp').order('xp', { ascending: false }).limit(30); if (q) qy = qy.ilike('pseudo', '%' + q + '%');
+    const r = await qy; if (OL.view !== 'league') return;
+    if (r.error) { box.textContent = 'Indisponible : ' + olErr(r.error); return; }
+    box.remove(); if (!r.data.length) return app.append($('p', 'mut', 'Aucun joueur trouvé.'));
+    const list = $('div', 'tg'); list.style.gridTemplateColumns = '1fr'; list.style.overflow = 'auto';
+    r.data.forEach((p, i) => list.append(btn(`<b>${i + 1}. ${esc(p.pseudo)}</b><small>Niveau ${pn(p.niveau)} · ${pn(p.xp)} XP</small>`, () => olProfile(p.id, () => olLeague(q)))));
+    app.append(list);
+  } catch (e) { box.textContent = 'Connexion impossible.'; }
+}
+
 function menu() {
+  olFloatOff(); OL.duel = null;
   if (cur && cur.G && cur.G.p) save();
   NAV = []; cur = null; app.innerHTML = ''; app.classList.remove('enq', 'play');
   const head = $('div'); head.append($('h1', '', 'Grilles Logiques'), $('p', 'mut', 'Des niveaux générés à l’infini. Ta partie se sauvegarde toute seule.'));
@@ -2400,7 +2677,7 @@ function changed() {
     if (g === 'binary') return (p.given[i] >= 0 ? p.given[i] : v[i] - 1) === s;
     return (v[i] === 2) === (s === 1);
   });
-  if (win && !G.done) { G.done = true; cur.recap = !cur.on; if (!cur.on) store.wins[g] = (store.wins[g] || 0) + 1; }
+  if (win && !G.done) { G.done = true; cur.recap = !cur.on; if (!cur.on) { store.wins[g] = (store.wins[g] || 0) + 1; const wl = store.wl || (store.wl = {}); wl[g + level] = (wl[g + level] || 0) + 1; } }
   trackErrors();
   save(); render();
   if (cur.on) { olProg(); if (G.done) olDone(); }
@@ -3083,7 +3360,8 @@ function guess(role) {
 }
 function reveal(i, role, msg) {
   const { G } = cur; if (G.cm) G.cm[i] = 0; G.rev[i] = role; G.order.push(i); cur.msg = msg; cur.sel = -1; cur.hint = null;
-  if (G.rev.every(Boolean) && !G.done) { G.done = true; cur.recap = true; store.wins.clues = (store.wins.clues || 0) + 1; }
+  if (G.rev.every(Boolean) && !G.done) { G.done = true; cur.recap = !cur.on; store.wins.clues = (store.wins.clues || 0) + 1; const wl = store.wl || (store.wl = {}), lk = 'clues' + cur.level; wl[lk] = (wl[lk] || 0) + 1; }
+  if (cur.on) { olProg(); if (G.done) olDone(); }
 }
 function clueHint() {
   const { G } = cur, ex = E.explain(G.p, G.rev), T = TX[lang()];
@@ -3115,9 +3393,9 @@ function renderClues() {
   const { G, level, hint: h } = cur, p = G.p, T = TX[lang()], n = p.n, fr = lang() === 'fr';
   app.innerHTML = '';
   const head = $('header');
-  head.append(btn('‹ Menu', menu), $('h2', '', T.name), $('span', 'mut', `${LEVELS[level - 1]} ${p.C}×${p.R}`), btn(fr ? 'EN' : 'FR', () => { store.lang = fr ? 'en' : 'fr'; save(); renderClues(); }, 'lang'));
+  head.append(cur.on ? btn('‹ Salon', olLobby) : btn('‹ Menu', menu), $('h2', '', T.name), $('span', 'mut', `${LEVELS[level - 1]} ${p.C}×${p.R}`), btn(fr ? 'EN' : 'FR', () => { store.lang = fr ? 'en' : 'fr'; save(); renderClues(); }, 'lang'));
   const chips = $('div', 'chips');
-  chips.append($('span', 'chip', `${T.found} ${G.rev.filter(Boolean).length}/${n}`)); statChips(chips);
+  chips.append($('span', 'chip', `${T.found} ${G.rev.filter(Boolean).length}/${n}`)); statChips(chips); if (cur.on) chips.append($('span', 'chip olc', olChipText()));
   const grid = $('div', 'pgrid'); grid.style.setProperty('--cols', p.C); grid.style.setProperty('--rows', p.R);
   grid.append($('div'));
   for (let c = 0; c < p.C; c++) grid.append($('div', 'axis', COLS[c]));
@@ -3201,7 +3479,7 @@ function renderClues() {
   if (cur.rules) { const r = $('div', 'panel'); r.append($('p', '', T.rules), $('p', 'mut', T.how)); app.append(r); }
 }
 
-olFromLink().then(h => { if (!h) menu(); });
+olFromLink().then(h => { if (!h) menu(); }); olBoot();
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
