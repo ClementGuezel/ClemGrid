@@ -3934,7 +3934,7 @@ function menu() {
   olFloatOff(); OL.duel = null;
   if (cur && cur.G && cur.G.p) save();
   NAV = []; cur = null; app.innerHTML = ''; app.classList.remove('enq', 'play');
-  const head = $('div'); head.append($('h1', '', 'Grilles Logiques'), $('p', 'mut', 'Des niveaux générés à l’infini. Ta partie se sauvegarde toute seule.'));
+  const head = $('div'); head.append($('h1', '', 'Grilles Logiques <small style="font:600 13px var(--fb);color:var(--mut);margin-left:6px">v37</small>'), $('p', 'mut', 'Des niveaux générés à l’infini. Ta partie se sauvegarde toute seule.'));
   const tiles = $('div', 'tiles');
   for (const [g, m] of Object.entries(GAMES)) {
     const going = LEVELS.map((l, i) => store.games[g + (i + 1)] && !store.games[g + (i + 1)].done ? l : null).filter(Boolean);
