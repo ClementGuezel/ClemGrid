@@ -350,7 +350,7 @@ header button.ic{width:40px;height:40px;padding:0;border-radius:13px;display:gri
 .tiles.big .tile:last-child:nth-child(odd){grid-column:1/-1}
 /* accueil */
 .mtop{display:flex;align-items:center;gap:12px;padding-top:6px}.mtop>div{flex:1;min-width:0}.mtop p{color:var(--mut);font-size:14.5px;margin-top:3px}
-.mtop .thb{width:46px;height:46px;padding:0;border-radius:16px;display:grid;place-items:center;background:var(--card);box-shadow:var(--glow);border-color:transparent}
+.mtop .thb,.mtop .plb{width:46px;height:46px;padding:0;border-radius:16px;display:grid;place-items:center;background:var(--card);box-shadow:var(--glow);border-color:transparent}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .fcard{position:relative;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;padding:0;min-height:168px;border:0;border-radius:26px;color:#fff;overflow:hidden;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 12px 26px color-mix(in srgb,var(--c1) 34%,transparent)}
 .fcard::before{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-60px;top:-78px;background:#ffffff26}
@@ -402,6 +402,13 @@ header button.ic{width:40px;height:40px;padding:0;border-radius:13px;display:gri
 .cgc.ex{background:linear-gradient(160deg,#16c7a8,#0b6f86);border:0;box-shadow:inset 0 0 0 2px #fff,0 2px 5px #0004}.cgc.ex i{color:#ffe27a}.cgc.ex b{color:#fff;font-size:8.5px}
 .cgc.sm.ta i{font-size:18px}.cgc.sm.ta b{font-size:6.5px;margin:0}
 @media (prefers-reduced-motion:no-preference){.cgz .cgp:last-child .cgc{animation:drop .22s cubic-bezier(.2,.9,.3,1.2)}@keyframes drop{from{transform:translateY(-26px) scale(1.15) rotate(-6deg);opacity:0}}}
+/* menu principal : tous les dossiers visibles sans défiler */
+.scr.home{overflow:hidden auto;gap:clamp(6px,1.4dvh,12px);padding-bottom:6px}.home .mtop{padding-top:2px}.home .fgrid{flex:1 1 0;min-height:404px;max-height:820px;grid-auto-rows:minmax(0,1fr);gap:clamp(7px,1.3dvh,12px)}
+.home .fcard,.home .fcard.wide{min-height:0}.home .ftx{padding:8px 12px clamp(7px,1.3dvh,13px)}.home .ftx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home .fart{inset:4px 6px 46px}.home .fart svg{min-height:0}.home .fcard .pbar{margin-top:4px;height:6px}
+@media(max-height:640px){.home .fcard{border-radius:20px}.home .ftx b{font-size:16px}.home .ftx small{font-size:11px}.home .fart{inset:2px 6px 38px}.home .mtop h1{font-size:23px}.home .mtop p{margin-top:0;font-size:13px}.home .mtop .thb,.home .mtop .plb{width:40px;height:40px}}
+@media(max-width:350px){.home .mtop h1{font-size:20px;white-space:nowrap}.home .ftx{padding-inline:10px 6px}.home .ftx b{font-size:14.5px}.home .ftx small{font-size:10.5px;letter-spacing:-.02em}.home .fgrid{min-height:360px}}
+@media(max-height:520px) and (orientation:landscape){main:has(>.home){max-width:900px}.home .fgrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:220px}.home .fcard.wide{grid-column:auto}}
+@media(min-width:760px) and (min-height:521px){main:has(>.home){max-width:760px}}
 /* évasion en coop */
 .epop{z-index:55}.esc.hid{border-style:dashed}.esbk{display:grid;place-items:center;width:100%;aspect-ratio:10/7;background:repeating-linear-gradient(45deg,#39436b 0 8px,#2f385c 8px 16px);color:#fff;font:600 12px/1.3 var(--fb);font-style:normal;padding:4px;overflow:hidden}.esc.k-l .esbk{aspect-ratio:auto;height:64px}.eslog{background:var(--card);border-radius:12px;padding:6px 11px;font-size:13px;line-height:1.4;max-height:66px;overflow-y:auto;overflow-wrap:anywhere}.esl{display:grid;gap:7px}.esl button{text-align:left}.esl small{display:block;font-weight:500;opacity:.85}
 /* popup de règles */
@@ -2959,7 +2966,7 @@ function pfHome() {
   const lo = $('section', 'panel pfs'); lo.style.setProperty('--h', 30); lo.innerHTML = '<h3><span>💾</span>Fichier de sauvegarde</h3><p class="mut">Garde une copie dans tes fichiers, puis recharge-la quand tu veux. Rien n’est perdu : les deux progressions sont fusionnées.</p>';
   const r2 = $('div', 'row s'), fi = $('input'), ms = $('p', 'mut'); fi.type = 'file'; fi.accept = '.json,application/json'; fi.hidden = true;
   fi.onchange = async () => { try { const d = JSON.parse(await fi.files[0].text()); if (!d || d.app !== 'clemgrid' || !d.store) throw 0; olMerge(d.store); pfHome(); } catch (e) { ms.textContent = 'Ce fichier n’est pas une sauvegarde valide.'; } };
-  r2.append(btn('Télécharger', async () => { const s = JSON.stringify({ app: 'clemgrid', v: 54, date: new Date().toISOString(), store: pfPack() }), n = 'clemgrid-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json', f = new File([s], n, { type: 'application/json' }); try { if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = $('a'); a.href = URL.createObjectURL(f); a.download = n; document.body.append(a); a.click(); a.remove(); ms.textContent = 'Fichier créé : ' + n; }), btn('Recharger un fichier', () => fi.click()), fi); lo.append(r2, ms);
+  r2.append(btn('Télécharger', async () => { const s = JSON.stringify({ app: 'clemgrid', v: 56, date: new Date().toISOString(), store: pfPack() }), n = 'clemgrid-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json', f = new File([s], n, { type: 'application/json' }); try { if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = $('a'); a.href = URL.createObjectURL(f); a.download = n; document.body.append(a); a.click(); a.remove(); ms.textContent = 'Fichier créé : ' + n; }), btn('Recharger un fichier', () => fi.click()), fi); lo.append(r2, ms);
   if (!pfAcct()) { const ps = $('section', 'panel pfs'), i = olField('Ton pseudo', 'text', store.olPseudo || ''); i.maxLength = 16; ps.style.setProperty('--h', 265); ps.innerHTML = '<h3><span>🏷️</span>Pseudo</h3>'; const rr = $('div', 'row s'); rr.append(i, btn('Enregistrer', () => { const v = i.value.trim(); if (v.length < 2) return; store.olPseudo = v; save(); pfHome(); }, 'on')); ps.append(rr); box.append(ps); }
   box.prepend(box.children[0]); box.children[0].after(ac, lo);
 }
@@ -5292,7 +5299,7 @@ function palApply() { const p = PALS[palOf()], s = document.documentElement.styl
 function palBtn() { const b = btn('<i class="paldot"></i>', () => {
   const ov = $('div', 'pop'), cd = $('div', 'popc'), g = $('div', 'palg'); ov.onclick = e => { if (e.target === ov) ov.remove(); }; cd.append($('h2', '', 'Couleur de l’app'));
   Object.entries(PALS).forEach(([k, p]) => g.append(btn(`<i style="background:${k === 'arc' ? 'conic-gradient(#ff3d71,#f5c02c,#0fa37f,#1487ff,#8b3dff,#ff3d71)' : `linear-gradient(135deg,${p[1]},${p[2]})`}"></i>${p[0]}`, () => { store.pal = k; save(); palApply(); menu(); }, palOf() === k ? 'sel' : '')));
-  cd.append(g, btn('Fermer', () => ov.remove(), 'on')); ov.append(cd); app.append(ov); }, 'ic thb'); b.setAttribute('aria-label', 'Choisir la couleur de l’app'); return b; }
+  cd.append(g, btn('Fermer', () => ov.remove(), 'on')); ov.append(cd); app.append(ov); }, 'ic plb'); b.setAttribute('aria-label', 'Choisir la couleur de l’app'); return b; }
 /* ---------- Illustrations des dossiers (dessins originaux) ---------- */
 const ART = (() => {
   let n = 0; const g = (a, b, x2 = 1, y2 = 1) => { const i = 'ag' + (n++); return [`<linearGradient id="${i}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`, `url(#${i})`]; };
@@ -5341,7 +5348,7 @@ function menu() {
   if (cur && cur.G && cur.G.p) save();
   NAV = []; cur = null; theme('queens'); app.innerHTML = ''; app.classList.remove('enq', 'play');
   const c = olCalc(), lv = c.level, base = 30 * (lv - 1) * (lv - 1), nx = 30 * lv * lv, me = (OL.user && !OL.user.is_anonymous && OL.pseudo) || store.olPseudo || '', h = new Date().getHours();
-  const top = $('div', 'mtop'); top.innerHTML = `<div><h1>Grilles Logiques <small>v54</small></h1><p>${h < 5 || h > 17 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + esc(me) : ''}, on joue à quoi ?</p></div>`; top.append(palBtn(), thBtn());
+  const top = $('div', 'mtop'); top.innerHTML = `<div><h1>Grilles Logiques <small>v56</small></h1><p>${h < 5 || h > 17 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + esc(me) : ''}, on joue à quoi ?</p></div>`; top.append(palBtn(), thBtn());
   const g = $('div', 'fgrid'), fc = (cls, f, small, fn) => { const b = btn(`<span class="fart">${ART[f.id]}</span><span class="ftx"><b>${f.name}</b><small>${small}</small></span>`, fn, 'fcard ' + cls); const k = palC(f.c, g.children.length); b.style.setProperty('--c1', k[0]); b.style.setProperty('--c2', k[1]); g.append(b); return b; };
   fc('hero', { id: 'versus', name: 'Versus', c: ['#ff3d71', '#8b3dff'] }, 'Défie tes amis en direct', olMenu);
   const p = fc('hero', { id: 'profil', name: 'Profil', c: ['#2d6bff', '#5a2bd6'] }, 'Niveau ' + lv + ' · ' + c.xp + ' XP', pfHome); p.querySelector('.ftx').insertAdjacentHTML('beforeend', olBar(c.xp - base, nx - base));
