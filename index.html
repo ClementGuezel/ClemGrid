@@ -367,6 +367,16 @@ header button.ic{width:40px;height:40px;padding:0;border-radius:13px;display:gri
 .fban>div{flex:1}.fban b{display:block;font:700 24px var(--fd)}.fban span{font-size:13px}.fban svg{width:148px;height:104px;filter:drop-shadow(0 5px 7px #0003)}
 @media (prefers-reduced-motion:no-preference){.home .fcard,.scr .tile{animation:rise .38s both cubic-bezier(.2,.9,.3,1.1)}.fcard:nth-child(2),.tile:nth-child(2){animation-delay:.04s}.fcard:nth-child(3),.tile:nth-child(3){animation-delay:.08s}.fcard:nth-child(4),.tile:nth-child(4){animation-delay:.12s}.fcard:nth-child(n+5),.tile:nth-child(n+5){animation-delay:.16s}@keyframes rise{from{opacity:0;transform:translateY(14px)}}}
 /* profil */
+.xpg{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--acc) 11%,var(--card));text-align:left;flex:none}
+.xpg .xpn{font:700 17px/1 var(--fd);color:#3d2600;background:linear-gradient(135deg,#ffdc5e,#ffab1f);border-radius:12px;padding:10px 11px;white-space:nowrap}.xpg.z .xpn{background:var(--thin);color:var(--mut)}
+.xpt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:12.5px;line-height:1.3;color:var(--mut)}.xpt b{font:700 15px/1.3 var(--fd);color:var(--fg)}
+.xpg .pbar{position:relative;height:10px;margin-top:5px;background:var(--thin)}.xpg .pbar u{position:absolute;top:0;bottom:0;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#ffc52e,#ff8f1f)}
+.xpg.up{background:linear-gradient(120deg,#ffe9a8,#ffd0a0)}.xpg.up .xpt,.xpg.up .xpt b{color:#4a2c00}.xpg.up .pbar{background:#7a4b0033}.xpg.up .xpn{background:#4a2c00;color:#ffdc5e}
+.xpg.mini{padding:6px 10px 6px 6px;gap:9px;border-radius:13px}.xpg.mini .xpn{font-size:14px;padding:7px 8px;border-radius:9px}.xpg.mini .xpm{display:flex;align-items:center;gap:8px}.xpg.mini .xpt{display:contents}.xpg.mini .xpt b{font-size:13.5px;white-space:nowrap}.xpg.mini .xpt span{order:3;white-space:nowrap}.xpg.mini .pbar{flex:1;min-width:30px;height:8px;margin:0;order:2}
+.popc{max-height:calc(100dvh - 40px);overflow-y:auto}.popc>*{flex:none}
+@media(max-height:520px) and (orientation:landscape){.popc:has(>.recap){display:grid;grid-template-columns:auto minmax(0,1fr);max-width:680px;gap:10px 16px;align-content:center}.popc:has(>.recap)>*{grid-column:2}.popc:has(>.recap)>.recap{grid-column:1;grid-row:1/9;width:min(calc((100dvh - 76px)*var(--rr,1)),330px);max-width:none;align-self:center}.espop>.esart svg{max-height:32dvh}}
+.scend .xpg:not(.up){background:#ffffff26}.scend .xpg:not(.up) .xpt,.scend .xpg:not(.up) .xpt b{color:#fff}.scend .xpg:not(.up) .pbar{background:#ffffff38}.scend .xpg:not(.up) .pbar i{background:#fff}.scend .xpg.z .xpn{background:#ffffff30;color:#fff}
+@media (prefers-reduced-motion:no-preference){.xpg.go .pbar u{animation:xpw .9s .3s both cubic-bezier(.3,.7,.3,1)}@keyframes xpw{from{width:0;min-width:0}}.xpg.go .xpn{animation:xpp .45s both cubic-bezier(.2,.9,.3,1.5)}@keyframes xpp{from{transform:scale(.5);opacity:0}}}
 .pbar{height:8px;border-radius:99px;background:var(--thin);overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .pftop{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:18px;border-radius:26px;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 12px 26px color-mix(in srgb,var(--acc) 30%,transparent)}
 .pfav{width:66px;height:66px;border-radius:24px;display:grid;place-items:center;font:700 32px var(--fd);background:#ffffff33;box-shadow:inset 0 1px 0 #ffffff66}.pfav.s{width:42px;height:42px;border-radius:15px;font-size:19px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
@@ -1691,6 +1701,7 @@ function sdkPzMenu() {
   app.append(g);
 }
 function sdkPzStart(tier) {
+  xpSync();
   const el = rkElo('sdkElo'), pool0 = SDK.filter(e => tier < 0 || TECH.find(a => a[0] === e.t)[3] === tier), pool = pool0.filter(e => e.u).length > 30 ? pool0.filter(e => e.u) : pool0;
   let un = pool.filter(e => !el.solved[e.t + e.L + e.v]); if (!un.length) { el.solved = {}; un = pool; }
   const best = un.map(e => [Math.abs(sdkRating(e) - el.r) + Math.random() * 220, e]).sort((a, b) => a[0] - b[0])[0][1];
@@ -1802,7 +1813,7 @@ function sdkRender() {
   const msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
   if (cur.done) { msg.classList.add('win'); msg.innerHTML = '<span class="xp">' + sdkExplain() + '</span>'; }
   else msg.textContent = cur.msg || (cur.phase === 'spot' ? sdkSpotTip() : sdkPlayTip());
-  app.append(msg);
+  app.append(msg); if (cur.done) app.append(xpBox(cur._xp, true));
   const tools = $('div', 'row s');
   if (cur.done && cur.on) tools.append(btn('Classement', olResults, 'on'), btn('Salon', olLobby));
   else if (cur.done && cur.rk) tools.append(btn('Suivant', () => sdkPzStart(cur.rk.tier), 'on'), btn('Résultat', sdkRecap), btn('Classés', sdkPzMenu));
@@ -1859,15 +1870,15 @@ function sdkExplain() {
 function sdkFinish() {
   cur.done = true; cur.tm += Date.now() - cur.last; cur.last = Date.now();
   if (cur.on) { sdkRender(); return olDone({ t: cur.tm, errs: cur.errs, hints: cur.hints }); }
-  if (cur.rk) { const el = rkElo('sdkElo'); el.solved[cur.rk.key] = 1; if (!cur.rated) { cur.rated = true; cur.gain = rkRate('sdkElo', cur.rk.r, cur.hints ? 0.5 : 1); } save(); sdkRender(); return sdkRecap(); }
+  if (cur.rk) { const el = rkElo('sdkElo'); el.solved[cur.rk.key] = 1; if (!cur.rated) { cur.rated = true; cur.gain = rkRate('sdkElo', cur.rk.r, cur.hints ? 0.5 : 1); } cur._xp = cur._xp || xpWin(); save(); sdkRender(); return sdkRecap(); }
   const pr = sdkStore(), k = cur.t + cur.L, o = pr[k];
   if (!o || cur.errs < o.errs || (cur.errs === o.errs && cur.tm < o.tm)) pr[k] = { errs: cur.errs, tm: cur.tm, hints: cur.hints };
-  store.wins.sdk = (store.wins.sdk || 0) + 1; save(); sdkRender();
+  store.wins.sdk = (store.wins.sdk || 0) + 1; cur._xp = xpWin(); save(); sdkRender();
 }
 function sdkRecap() {
   const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => ov.remove(), 'ic'); x.className = 'popx';
   card.append(x, $('p', '', tName(cur.t) + ' · niveau ' + cur.L));
-  const sum = $('div', 'rsum'); if (cur.rk) sum.append($('span', '', 'Elo ' + rkElo('sdkElo').r + ' (' + (cur.gain > 0 ? '+' : '') + cur.gain + ')')); sum.append($('span', '', '⏱ ' + mmss(cur.tm)), $('span', '', '✗ ' + cur.errs), $('span', '', '💡 ' + cur.hints)); card.append(sum);
+  const sum = $('div', 'rsum'); if (cur.rk) sum.append($('span', '', 'Elo ' + rkElo('sdkElo').r + ' (' + (cur.gain > 0 ? '+' : '') + cur.gain + ')')); sum.append($('span', '', '⏱ ' + mmss(cur.tm)), $('span', '', '✗ ' + cur.errs), $('span', '', '💡 ' + cur.hints)); card.append(sum, xpBox(cur._xp));
   if (cur.rk) card.append($('p', 'xp', '<span class="xp">' + sdkExplain() + '</span>'));
   const row = $('div', 'row s'); row.append(cur.rk ? btn('Suivant', () => sdkPzStart(cur.rk.tier), 'on') : btn('Encore', () => sdkStart(cur.t, cur.L), 'on'), btn('Fermer', () => ov.remove())); card.append(row); ov.append(card); app.append(ov);
 }
@@ -2097,6 +2108,7 @@ function goPzMenu() {
   app.append(g);
 }
 function goPzStart(grp) {
+  xpSync();
   const el = rkElo('goElo'), L = GO_EXLIST.filter(x => grp === 'all' || x.g === grp), cand = [];
   L.forEach(x => GO_SIZES.forEach(([n]) => cand.push([Math.abs(goRating(x, n) - el.r) + Math.random() * 200 + (el.solved[x.id + n] ? 120 : 0), x, n])));
   cand.sort((a, b) => a[0] - b[0]); const [, x, n] = cand[0];
@@ -2105,10 +2117,10 @@ function goPzStart(grp) {
 function goErrRank() { if (cur.rk && !cur.rk.rated) { cur.rk.rated = true; cur.rk.gain = rkRate('goElo', cur.rk.r, 0); } }
 function goRankDone() {
   const rk = cur.rk, p = cur.p, el = rkElo('goElo'); el.solved[cur.ex.id + cur.g.n] = 1;
-  if (!rk.rated) { rk.rated = true; rk.gain = rkRate('goElo', rk.r, p.hints ? 0.5 : 1); } else save();
+  if (!rk.rated) { rk.rated = true; rk.gain = rkRate('goElo', rk.r, p.hints ? 0.5 : 1); } else save(); cur._xp = cur._xp || xpWin();
   const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => { ov.remove(); }, 'ic'); x.className = 'popx';
   card.append(x, $('p', '', p.errs ? 'Résolu, mais avec erreur' : p.hints ? 'Résolu avec indice' : 'Parfait !'));
-  const sum = $('div', 'rsum'); sum.append($('span', '', 'Elo ' + el.r + ' (' + (rk.gain > 0 ? '+' : '') + rk.gain + ')'), $('span', '', '⏱ ' + mmss(Math.round((Date.now() - p.t0) / 1000))), $('span', '', '✗ ' + p.errs), $('span', '', '💡 ' + p.hints)); card.append(sum);
+  const sum = $('div', 'rsum'); sum.append($('span', '', 'Elo ' + el.r + ' (' + (rk.gain > 0 ? '+' : '') + rk.gain + ')'), $('span', '', '⏱ ' + mmss(Math.round((Date.now() - p.t0) / 1000))), $('span', '', '✗ ' + p.errs), $('span', '', '💡 ' + p.hints)); card.append(sum, xpBox(cur._xp));
   card.append($('p', 'xp', cur.ex.name + ' · ' + cur.g.n + '×' + cur.g.n + ' · niveau ' + rk.r + '. ' + p.ok));
   const row = $('div', 'row s'); row.append(btn('Suivant', () => goPzStart(rk.grp), 'on'), btn('Fermer', () => ov.remove())); card.append(row);
   ov.append(card); app.append(ov);
@@ -2184,7 +2196,7 @@ function goRender() {
   if (cur.p && !t) t = cur.p.done ? cur.p.ok : cur.p.h1 + ' Touche l’intersection à jouer.';
   if (cur.p && cur.p.done) msg.classList.add('win');
   msg.textContent = t || (g.ko >= 0 ? 'Ko : le point au carré rouge est interdit pour ce coup.' : cur.mode === 'play' ? 'Touche une intersection pour jouer, une pierre pour voir ses libertés.' : 'Mode édition : pose ou retire des pierres librement.');
-  app.append(msg);
+  app.append(msg); if (cur.p && cur.p.done) app.append(xpBox(cur._xp, true));
   const modes = $('div', 'row s');
   [['play', 'Jouer'], ['B', '● Noir'], ['W', '○ Blanc'], ['E', 'Gomme']].forEach(([k, l]) => modes.append(btn(l, () => { cur.mode = k; cur.msg = ''; goRender(); }, cur.mode === k ? 'on' : '')));
   const act = $('div', 'row s'), u = btn('Annuler', () => { goUndo(g); cur.sel = -1; cur.msg = ''; goPersist(); goRender(); }); u.disabled = !g.hist.length;
@@ -2205,7 +2217,7 @@ function goTap(i) {
     const p = cur.p;
     if (g.b[i]) { cur.sel = cur.sel === i ? -1 : i; return goRender(); }
     if (p.done) return goRender();
-    if (p.test(i)) { goPlay(g, i, p.me || 1); if (cur.xk) { xMark('go', cur.xk, cur.xi); if (cur.les) lsCount(cur.les, !p.errs && !p.hints); } p.done = true; p.stage = 0; cur.sel = -1; const st = store.goex || (store.goex = {}); if (!cur.xk) st[cur.ex.id + g.n] = 1; save(); if (cur.on) { goRender(); return olDone({ t: Date.now() - p.t0, errs: p.errs, hints: p.hints }); } if (cur.rk) { goRender(); return goRankDone(); } }
+    if (p.test(i)) { goPlay(g, i, p.me || 1); if (cur.xk) { xMark('go', cur.xk, cur.xi); if (cur.les) lsCount(cur.les, !p.errs && !p.hints); } p.done = true; p.stage = 0; cur.sel = -1; const st = store.goex || (store.goex = {}); if (!cur.xk) st[cur.ex.id + g.n] = 1; if (!cur.on && !cur.rk) cur._xp = cur._xp || xpWin(); save(); if (cur.on) { goRender(); return olDone({ t: Date.now() - p.t0, errs: p.errs, hints: p.hints }); } if (cur.rk) { goRender(); return goRankDone(); } }
     else { p.errs++; goErrRank(); cur.msg = 'Ce n’est pas le bon coup. Réfléchis ou demande un indice.'; }
     return goRender();
   }
@@ -2413,6 +2425,7 @@ function chPzStart(theme) {
   chPzBegin(it, theme, false);
 }
 function chPzBegin(it, theme, on) {
+  xpSync();
   const s = chFen(it.f);
   cur = { chess: true, on, kind: 'pz', theme, it, s, side: s.turn, flip: s.turn === 'b', sel: -1, errs: 0, hints: 0, stage: 0, done: false, msg: '', i: 0, last: [], tm: 0, last2: Date.now(), rated: false, gain: 0, busy: false };
   chRender();
@@ -2426,13 +2439,13 @@ function chPzFinish() {
   const c = cur; c.done = true; c.tm += Date.now() - c.last2;
   if (c.on) { chRender(); return olDone({ t: c.tm, errs: c.errs, hints: c.hints }); }
   chPzSeen(c.it);
-  if (!c.rated) chPzRate(c.hints ? 0.5 : 1); save(); chRender(); chPzRecap();
+  if (!c.rated) chPzRate(c.hints ? 0.5 : 1); c._xp = c._xp || xpWin(); save(); chRender(); chPzRecap();
 }
 function chPzRecap() {
   const c = cur, e = chElo(), ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => ov.remove(), 'ic'); x.className = 'popx'; card.style.cssText = 'max-height:88vh;overflow:auto';
   const clean = !c.errs && !c.hints;
   card.append(x, $('p', '', clean ? 'Problème réussi !' : c.errs ? 'Réussi, mais avec des erreurs' : 'Réussi avec indice'));
-  const sum = $('div', 'rsum'); sum.append($('span', '', 'Elo ' + e.r + ' (' + (c.gain > 0 ? '+' : '') + c.gain + ')'), $('span', '', '⏱ ' + mmss(c.tm)), $('span', '', '✗ ' + c.errs), $('span', '', '💡 ' + c.hints)); card.append(sum);
+  const sum = $('div', 'rsum'); sum.append($('span', '', 'Elo ' + e.r + ' (' + (c.gain > 0 ? '+' : '') + c.gain + ')'), $('span', '', '⏱ ' + mmss(c.tm)), $('span', '', '✗ ' + c.errs), $('span', '', '💡 ' + c.hints)); card.append(sum, xpBox(c._xp));
   let st = chFen(c.it.f), txt = '';
   c.it.s.forEach((m, k) => { txt += (k % 2 === 0 ? '<b>' + m + '</b>' : m) + ' '; });
   card.append($('p', 'xp', `Niveau du problème : ${c.it.r} · thème : ${PZ_TH[c.it.t]}`), $('p', 'xp', '<b>Solution</b> ' + txt));
@@ -2466,7 +2479,7 @@ function chAuto() { /* l'adversaire joue le coup du livre */
   const c = cur; setTimeout(() => { if (cur !== c) return; const m = chParse(c.s, c.line[c.ply]); if (!m) return; c.last = [m.f, m.t]; c.s = chMake(c.s, m); c.ply++; if (c.ply >= c.line.length) chFinish(); chRender(); }, 350);
   chRender();
 }
-function chFinish() { cur.done = true; cur.tm += Date.now() - cur.last2; const pr = chStore(); pr[(cur.kind === 'open' ? 'o' : cur.kind) + cur.idx] = 1; save(); }
+function chFinish() { cur.done = true; cur.tm += Date.now() - cur.last2; const pr = chStore(); pr[(cur.kind === 'open' ? 'o' : cur.kind) + cur.idx] = 1; cur._xp = cur._xp || xpWin(); save(); }
 function chTap(i) {
   const c = cur; if (c.done || c.busy) return; const s = c.s, mine = p => p && (chWhite(p) === (s.turn === 'w'));
   if (c.sel >= 0) {
@@ -2525,7 +2538,7 @@ function chRender() {
   if (!t && c.kind === 'pz') t = (c.s.turn === 'w' ? 'Les Blancs' : 'Les Noirs') + ' jouent et gagnent. Trouve la suite (' + Math.ceil(c.it.s.length / 2) + ' coup' + (c.it.s.length > 1 ? 's' : '') + ').';
   if (!t && c.kind === 'x') t = c.id === 'ouv' ? c.op.name + ' : quel est le coup suivant ?' : (c.side === 'w' ? 'Blancs' : 'Noirs') + ' au trait. ' + xAsk(c.goal);
   if (!t) t = c.kind === 'open' ? 'Joue le coup de l’ouverture : touche une pièce, puis sa case d’arrivée.' : c.kind === 'mates' ? 'Trouve le coup qui donne mat en un coup.' : c.id === 'mat2' ? 'Trouve le coup qui force un mat en deux coups.' : 'Trouve le meilleur coup : touche une pièce, puis sa case d’arrivée.';
-  msg.textContent = t; app.append(msg);
+  msg.textContent = t; app.append(msg); if (c.done && c.kind !== 'pz') app.append(xpBox(c._xp, true));
   const ac = $('div', 'row s');
   if (c.kind === 'pz' && c.on) ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', chPzReset), c.done ? btn('Classement', olResults, 'on') : btn('Salon', olLobby));
   else if (c.kind === 'pz') ac.append(btn('Indice', chHint, 'on'), btn('Recommencer', chPzReset), c.done ? btn('Suivant', () => chPzStart(c.theme), 'on') : btn('Abandonner', () => { if (!c.rated) chPzRate(0); chPzSeen(c.it); c.errs += c.errs ? 0 : 1; c.msg = 'Solution : ' + c.it.s[c.i] + '. Problème suivant ?'; chRender(); }));
@@ -2627,7 +2640,7 @@ function xChStart(k, les, i) {
 let XOU = null; const xOuv = () => XOU || (XOU = CHB.open.flatMap((o, i) => { const l = o.mv.split(' '), r = []; l.forEach((m, p) => { if (p > 1 && (p % 2 === 0) === (o.side === 'w')) r.push([i, p]); }); return r; }));
 function xOuvStart(les) { const L = xOuv(), [i, p] = L[Math.floor(Math.random() * L.length)], o = CHB.open[i], mv = o.mv.split(' '); let s = chFen(CH_START), last = []; mv.slice(0, p).forEach(m => { const q = chParse(s, m); last = [q.f, q.t]; s = chMake(s, q); }); cur = { chess: true, kind: 'x', id: 'ouv', op: o, les: les || null, s, s0: s, solM: chParse(s, mv[p]), goal: 'o', step: 1, side: s.turn, flip: o.side === 'b', sel: -1, errs: 0, hints: 0, stage: 0, done: false, msg: '', last, tm: 0, last2: Date.now() }; chRender(); }
 const xCat = c => c.id === 'ouv' ? [c.op.name, c.op.idea] : XCH[c.id];
-function xChDone() { const c = cur; c.done = true; c.tm += Date.now() - c.last2; if (c.id !== 'ouv') xMark('ch', c.id, c.xi); if (c.les) lsCount(c.les, !c.errs && !c.hints); }
+function xChDone() { const c = cur; c.done = true; c.tm += Date.now() - c.last2; if (c.id !== 'ouv') xMark('ch', c.id, c.xi); if (c.les) lsCount(c.les, !c.errs && !c.hints); c._xp = c._xp || xpWin(); }
 function xFolder(g, name, ids) {
   const back = lsBack(g), T = lsName(g), M = g === 'ch' ? XCH : g === 'dm' ? XDM : XGO; NAV = [[T, back], [name, null]]; cur = null; theme('queens'); app.innerHTML = ''; app.classList.remove('enq', 'play');
   const head = $('header'); head.append(btn('‹ ' + T, back), $('h2', '', name)); const box = $('div', 'scr xfo'); app.append(head, box); if (g === 'ch' && name === 'Tactique') box.append($('p', 'mut', 'Du plus simple au plus complexe. Chaque position revient en miroir et avec les couleurs inversées.'));
@@ -2717,11 +2730,11 @@ function lsOpen(g, k) {
   x.p.forEach(([t, d, f]) => { const c = $('section', 'panel'); c.append($('h3', '', t), $('p', '', d)); if (f) c.append(...lsFig(g, f)); box.append(c); }); const n = lsN(g, k), s = lsS(g)[k] || {}; box.append($('p', 'mut', `Exercices : ${n}. Il en faut ${lsNeed(g, k)} réussis sans erreur ni indice.${s.best != null ? ' Ton meilleur score : ' + s.best + '.' : ''}`)); app.append(head, box);
   const r = $('div', 'row s'); r.append(btn(s.best != null ? 'Refaire les exercices' : 'Commencer les exercices', () => lsGo(g, k), 'on')); if (!lsOk(g, k)) r.append(btn('Je connais déjà', () => { lsS(g)[k] = Object.assign({}, lsS(g)[k], { ok: 1 }); save(); lsPath(g); })); app.append(r);
 }
-function lsGo(g, k) { const l = []; LS[g][k].ex.forEach(([c, n]) => { for (let i = 0; i < n; i++) l.push(c); }); lsRun({ g, k, l, i: 0, ok: 0 }); }
+function lsGo(g, k) { const l = []; LS[g][k].ex.forEach(([c, n]) => { for (let i = 0; i < n; i++) l.push(c); }); xpSync(); lsRun({ g, k, l, i: 0, ok: 0, x0: XPR.v }); }
 function lsRun(L) { L.seen = 0; const c = L.l[L.i]; if (L.g === 'dm') xDmStart(c, L); else if (L.g === 'go') xGoStart(c, 9, L); else if (c === 'ouv') xOuvStart(L); else xChStart(c, L); }
 function lsCount(L, clean) { if (L.seen) return; L.seen = 1; if (clean) L.ok++; if (L.i === L.l.length - 1) { const s = lsS(L.g)[L.k] || (lsS(L.g)[L.k] = {}); s.best = Math.max(pn(s.best), L.ok); if (L.ok >= lsNeed(L.g, L.k)) s.ok = 1; save(); } }
 function lsNext() {
-  const L = cur.les; if (L.i < L.l.length - 1) { L.i++; return lsRun(L); } const ok = L.ok >= lsNeed(L.g, L.k), ov = $('div', 'pop'), card = $('div', 'popc'); card.append($('p', '', ok ? (L.k === 9 ? 'Parcours terminé !' : 'Étape ' + (L.k + 1) + ' réussie !') : 'Presque !'), $('div', 'lss', `<b>${L.ok}</b> sur ${L.l.length}`), $('p', 'xp', ok ? (L.k === 9 ? 'Tu as fini les dix leçons. Les exercices par thème restent là pour t’entraîner.' : 'La leçon suivante est ouverte : ' + LS[L.g][L.k + 1].t + '.') : `Il faut ${lsNeed(L.g, L.k)} exercices réussis sans erreur ni indice. Relis la leçon si besoin, puis recommence.`)); const r = $('div', 'row s'); const go = f => () => { ov.remove(); f(); };
+  const L = cur.les; if (L.i < L.l.length - 1) { L.i++; return lsRun(L); } const ok = L.ok >= lsNeed(L.g, L.k), ov = $('div', 'pop'), card = $('div', 'popc'); card.append($('p', '', ok ? (L.k === 9 ? 'Parcours terminé !' : 'Étape ' + (L.k + 1) + ' réussie !') : 'Presque !'), $('div', 'lss', `<b>${L.ok}</b> sur ${L.l.length}`), xpBox({ f: L.x0, t: olCalc().xp, s: 0 }), $('p', 'xp', ok ? (L.k === 9 ? 'Tu as fini les dix leçons. Les exercices par thème restent là pour t’entraîner.' : 'La leçon suivante est ouverte : ' + LS[L.g][L.k + 1].t + '.') : `Il faut ${lsNeed(L.g, L.k)} exercices réussis sans erreur ni indice. Relis la leçon si besoin, puis recommence.`)); const r = $('div', 'row s'); const go = f => () => { ov.remove(); f(); };
   if (ok && L.k < 9) r.append(btn('Leçon suivante', go(() => lsOpen(L.g, L.k + 1)), 'on')); else if (!ok) r.append(btn('Recommencer', go(() => lsGo(L.g, L.k)), 'on')); r.append(btn('Relire', go(() => lsOpen(L.g, L.k))), btn('Parcours', go(() => lsPath(L.g)))); card.append(r); ov.append(card); app.append(ov);
 }
 const lsBtn = g => { const at = lsCur(g); return btn(`<b>Parcours en 10 leçons</b><small>${at >= 10 ? 'terminé, à refaire quand tu veux' : 'étape ' + (at + 1) + ' : ' + LS[g][at].t}</small>${olBar(at, 10)}`, () => lsPath(g), 'on lsm'); };
@@ -2913,7 +2926,7 @@ function olFloat() {
 }
 function olFloatOff() { const e = document.getElementById('olf'); if (e) e.remove(); }
 function olStart(m) {
-  if (!m || m.round === OL.round) return; OL.round = m.round; OL.res = {}; OL.prog = {}; OL.view = 'game'; OL.duel = null; olFloatOff();
+  if (!m || m.round === OL.round) return; OL.round = m.round; OL.res = {}; OL.xp = null; xpSync(); OL.prog = {}; OL.view = 'game'; OL.duel = null; olFloatOff();
   const k = m.kind || 'grid', nav = n => { NAV = [['En ligne', olHome], ['Salon ' + OL.code, olLobby], [n, null]]; };
   if (k === 'grid') {
     const { g, level, p } = m, n = p.N * p.N, key = 'o_' + g;
@@ -2955,12 +2968,12 @@ function olChipText() {
   return '👥 ' + (o.length ? o.slice(0, 3).join(' · ') : 'seul') + (o.length > 3 ? ' +' + (o.length - 3) : '');
 }
 function olChip() { document.querySelectorAll('.olc').forEach(e => e.textContent = olChipText()); if (document.getElementById('olf')) olFloat(); }
-function olDone(sx) { const o = store.ol || (store.ol = {}); o.races = (o.races || 0) + 1; save(); const q = sx || (() => { const s = st(); return { t: s.t, errs: errCount(), hints: s.hints }; })(); olSend('done', q); olSend('prog', Object.assign({ pct: 100 }, qzX())); setTimeout(olResults, 400); }
+function olDone(sx) { const o = store.ol || (store.ol = {}); o.races = (o.races || 0) + 1; OL.xp = xpWin(); save(); const q = sx || (() => { const s = st(); return { t: s.t, errs: errCount(), hints: s.hints }; })(); olSend('done', q); olSend('prog', Object.assign({ pct: 100 }, qzX())); setTimeout(olResults, 400); }
 const olScore = r => r.q != null ? -r.q * 1e7 + r.t : r.t + 15000 * r.errs + 30000 * r.hints;
 function olResults() {
   const old = document.getElementById('olres'); if (old) old.remove();
   const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => ov.remove(), 'ic'); x.className = 'popx'; ov.id = 'olres';
-  card.append(x, $('p', '', 'Classement de la manche')); const body = $('div'); body.id = 'olbody'; card.append(body);
+  card.append(x, $('p', '', 'Classement de la manche')); const body = $('div'); body.id = 'olbody'; card.append(body, xpBox(OL.xp));
   const row = $('div', 'row s'); row.append(btn('Retour au salon', () => { ov.remove(); olLobby(); }, 'on'), btn('Fermer', () => ov.remove())); card.append(row);
   ov.append(card); app.append(ov); olResRefresh();
 }
@@ -3004,7 +3017,7 @@ function olDuelMv(p) {
 }
 function olDuelEnd(why, winnerIsMe) {
   const D = OL.duel; if (!D || D.over) return; D.over = true; cur.done = true; cur.ended = true;
-  cur.result = winnerIsMe === null ? 'Match nul' : winnerIsMe ? 'Victoire !' : 'Défaite'; cur.why = why; olRecordDuel(D.game, winnerIsMe === null ? 'd' : winnerIsMe ? 'w' : 'l');
+  cur.result = winnerIsMe === null ? 'Match nul' : winnerIsMe ? 'Victoire !' : 'Défaite'; cur.why = why; olRecordDuel(D.game, winnerIsMe === null ? 'd' : winnerIsMe ? 'w' : 'l'); cur._xp = xpWin();
   D.game === 'chess' ? chRender() : goRender();
 }
 function olDuelMsg(p) {
@@ -3058,7 +3071,7 @@ function chDuelRender() {
   app.append(head, chips, wrap);
   const msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
   if (c.done) { msg.classList.add('win'); msg.textContent = c.result + ' ' + c.why; } else msg.textContent = c.msg || (mine ? 'À toi de jouer : touche une pièce, puis sa case d’arrivée.' : 'Ton adversaire réfléchit…');
-  app.append(msg); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
+  app.append(msg); if (c.done) app.append(xpBox(c._xp, true)); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
 }
 /* Go */
 function goDuelRender() {
@@ -3074,7 +3087,7 @@ function goDuelRender() {
   app.append(head, chips, wrap);
   const msg = $('div', 'msgbar'); msg.setAttribute('role', 'status');
   if (c.done) { msg.classList.add('win'); msg.textContent = c.result + ' ' + c.why; } else msg.textContent = c.msg || (c.passes ? 'Ton adversaire a passé. Passe aussi pour terminer, ou continue.' : mine ? 'À toi de jouer.' : 'Ton adversaire réfléchit…');
-  app.append(msg); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
+  app.append(msg); if (c.done) app.append(xpBox(c._xp, true)); const act = $('div', 'row s'); olDuelActions(act); app.append(act);
 }
 function goDuelTap(i) {
   const c = cur, g = c.g, D = c.duel; c.msg = ''; c.drawIn = false;
@@ -3122,11 +3135,19 @@ function pfCount(grp, k, win) { const s = store.stat || (store.stat = {}), g = s
 /* --- niveau --- */
 const mfWins = () => sumV((store.mf || {}).wins), qzWins = () => { const q = store.quiz || {}; return q.win == null ? pn(q.played) : pn(q.win); };
 function olCalc() {
-  const ol = store.ol || {}, duelW = ['chess', 'go'].reduce((a, k) => a + pn(((ol.duels || {})[k] || {}).w), 0), st = store.stat || {}, cd = Object.values(st.cards || {}), ct = Object.values(st.ct || {});
+  const ol = store.ol || {}, duelW = ['chess', 'go'].reduce((a, k) => a + pn(((ol.duels || {})[k] || {}).w), 0), st = store.stat || {}, cd = Object.values(st.cards || {}).concat(Object.values(st.soc || {})), duelO = ['chess', 'go'].reduce((a, k) => a + pn(((ol.duels || {})[k] || {}).l) * 5 + pn(((ol.duels || {})[k] || {}).d) * 10, 0), ct = Object.values(st.ct || {});
   const ranked = ['sdkElo', 'goElo', 'chessElo'].reduce((a, k) => a + (store[k] ? pn(store[k].n) : 0), 0);
-  const xp = sumV(store.wins) * 20 + Object.keys(store.sdk || {}).length * 15 + Object.keys(store.goex || {}).length * 12 + Object.keys(store.chess || {}).length * 8 + (xSum('ch') + xSum('go') + xSum('dm')) * 4 + ['ch', 'go', 'dm'].reduce((a, g) => a + Object.values((store.les || {})[g] || {}).filter(x => x.ok && x.best != null).length, 0) * 60 + ranked * 6 + pn(ol.races) * 10 + duelW * 25
+  const xp = sumV(store.wins) * 20 + Object.keys(store.sdk || {}).length * 15 + Object.keys(store.goex || {}).length * 12 + Object.keys(store.chess || {}).length * 8 + (xSum('ch') + xSum('go') + xSum('dm')) * 4 + ['ch', 'go', 'dm'].reduce((a, g) => a + Object.values((store.les || {})[g] || {}).filter(x => x.ok && x.best != null).length, 0) * 60 + ranked * 6 + pn(ol.races) * 10 + duelW * 25 + duelO
     + mfWins() * 25 + pn((store.quiz || {}).ok) + cd.reduce((a, e) => a + pn(e.p) * 5 + pn(e.w) * 15, 0) + ct.reduce((a, e) => a + pn(e.p) * 3, 0);
-  return { xp, level: Math.floor(Math.sqrt(xp / 30)) + 1 };
+  return { xp, level: xpLvl(xp) };
+}
+/* --- XP gagnée, montrée avec le résultat --- xpWin() au moment du gain (une seule fois par partie), xpBox() dans l'écran de fin */
+const XPR = { v: null }, xpLvl = xp => Math.floor(Math.sqrt(pn(xp) / 30)) + 1;
+function xpSync() { XPR.v = olCalc().xp; }
+function xpWin() { const t = olCalc().xp, f = XPR.v == null ? t : Math.min(t, XPR.v); XPR.v = t; return { f, t, s: 0 }; }
+function xpBox(x, mini) {
+  if (!x) return ''; const g = x.t - x.f, b = xpLvl(x.t), up = b > xpLvl(x.f), lo = 30 * (b - 1) * (b - 1), hi = 30 * b * b, p = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo))), a = up ? 0 : p(x.f), z = p(x.t);
+  return $('div', 'xpg' + (mini ? ' mini' : '') + (up ? ' up' : '') + (g ? '' : ' z') + (x.s++ ? '' : ' go'), `<b class="xpn">+${g} XP</b><div class="xpm"><div class="xpt"><b>${up ? '⭐ ' : ''}Niveau ${b}${up ? (mini ? ' !' : ' atteint !') : ''}</b><span>${mini ? 'encore ' + (hi - x.t) + ' XP' : hi - x.t + ' XP avant le niveau ' + (b + 1)}</span></div><div class="pbar"><i style="width:${a}%"></i>${g ? `<u style="left:${a}%;width:${z - a}%"></u>` : ''}</div></div>`);
 }
 function olStats() {
   const c = olCalc(), el = k => store[k] ? { r: pn(store[k].r), n: pn(store[k].n), w: pn(store[k].w) } : null, q = store.quiz || {}, m = store.mf || {};
@@ -3171,7 +3192,7 @@ function pfMerge(d) { /* fusionne une sauvegarde complète : on garde toujours l
   Object.entries(d.games || {}).forEach(([k, g]) => { if (!store.games[k] && g && g.p) { g.hist = g.hist || []; store.games[k] = g; } });
   ['cd', 'ct', 'dt', 'go', 'level', 'lang', 'theme', 'pal', 'soc', 'olPseudo'].forEach(k => { if (d[k] != null && (store[k] == null || (typeof store[k] === 'object' && !Object.keys(store[k]).length))) store[k] = d[k]; });
 }
-function olMerge(d) { pfMerge(d); if (d.full) pfMerge(d.full); save(); thApply(); }
+function olMerge(d) { pfMerge(d); if (d.full) pfMerge(d.full); save(); thApply(); xpSync(); }
 async function olPull() {
   try { const r = await OL.sb.from('progressions').select('data').eq('id', OL.user.id).maybeSingle(); if (r.error) { OL.sync = 'erreur : ' + olErr(r.error); return; } if (r.data && r.data.data) olMerge(r.data.data); OL.pulled = true; } catch (e) { OL.sync = 'hors ligne'; return; }
   await olPush();
@@ -3217,7 +3238,7 @@ function pfHome() {
   const lo = $('section', 'panel pfs'); lo.style.setProperty('--h', 30); lo.innerHTML = '<h3><span>💾</span>Fichier de sauvegarde</h3><p class="mut">Garde une copie dans tes fichiers, puis recharge-la quand tu veux. Rien n’est perdu : les deux progressions sont fusionnées.</p>';
   const r2 = $('div', 'row s'), fi = $('input'), ms = $('p', 'mut'); fi.type = 'file'; fi.accept = '.json,application/json'; fi.hidden = true;
   fi.onchange = async () => { try { const d = JSON.parse(await fi.files[0].text()); if (!d || d.app !== 'clemgrid' || !d.store) throw 0; olMerge(d.store); pfHome(); } catch (e) { ms.textContent = 'Ce fichier n’est pas une sauvegarde valide.'; } };
-  r2.append(btn('Télécharger', async () => { const s = JSON.stringify({ app: 'clemgrid', v: 63, date: new Date().toISOString(), store: pfPack() }), n = 'clemludia-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json', f = new File([s], n, { type: 'application/json' }); try { if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = $('a'); a.href = URL.createObjectURL(f); a.download = n; document.body.append(a); a.click(); a.remove(); ms.textContent = 'Fichier créé : ' + n; }), btn('Recharger un fichier', () => fi.click()), fi); lo.append(r2, ms);
+  r2.append(btn('Télécharger', async () => { const s = JSON.stringify({ app: 'clemgrid', v: 64, date: new Date().toISOString(), store: pfPack() }), n = 'clemludia-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json', f = new File([s], n, { type: 'application/json' }); try { if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = $('a'); a.href = URL.createObjectURL(f); a.download = n; document.body.append(a); a.click(); a.remove(); ms.textContent = 'Fichier créé : ' + n; }), btn('Recharger un fichier', () => fi.click()), fi); lo.append(r2, ms);
   if (!pfAcct()) { const ps = $('section', 'panel pfs'), i = olField('Ton pseudo', 'text', store.olPseudo || ''); i.maxLength = 16; ps.style.setProperty('--h', 265); ps.innerHTML = '<h3><span>🏷️</span>Pseudo</h3>'; const rr = $('div', 'row s'); rr.append(i, btn('Enregistrer', () => { const v = i.value.trim(); if (v.length < 2) return; store.olPseudo = v; save(); pfHome(); }, 'on')); ps.append(rr); box.append(ps); }
   box.prepend(box.children[0]); box.children[0].after(ac, lo);
 }
@@ -3970,10 +3991,10 @@ function cdRecap(v, act) {
   if (!B && v.res) { const r = v.res; box.append($('div', 'mut', `Preneur : ${r.pts} points avec ${r.ouds} bout${r.ouds > 1 ? 's' : ''} (il en fallait ${r.need}).` + (r.petit ? ' Petit au bout ' + (r.petit > 0 ? 'pour l’attaque.' : 'pour la défense.') : '') + (r.chelem ? ' Chelem ' + (r.chelem > 0 ? 'réussi.' : 'raté.') : '') + (r.poig.length ? ' Poignée.' : ''))); }
   act.append(box);
   if (v.over) {
-    { const id = CD.onl ? CD.onl.round : CD.g; if (CD.cnt !== id) { CD.cnt = id; const t2 = Array.from({ length: E }, (_, e) => e).sort((a, b) => v.scores[b] - v.scores[a])[0]; pfCount('cards', v.game, t2 === (B && v.n === 4 ? CD.me % 2 : CD.me)); } }
+    { const id = CD.onl ? CD.onl.round : CD.g; if (CD.cnt !== id) { CD.cnt = id; const t2 = Array.from({ length: E }, (_, e) => e).sort((a, b) => v.scores[b] - v.scores[a])[0]; pfCount('cards', v.game, t2 === (B && v.n === 4 ? CD.me % 2 : CD.me)); CD.xp = xpWin(); } }
     const E2 = Array.from({ length: E }, (_, e) => e).sort((a, b) => v.scores[b] - v.scores[a]), top = E2[0], win = B && v.n === 4 ? cdTeamName(v, top) : CD.names[top];
-    if (CD.onl && !CD.onl.host) { act.append($('div', 'panel', `<b>${top === (B && v.n === 4 ? CD.me % 2 : CD.me) ? 'Victoire !' : esc(win) + ' gagne la partie.'}</b><span class="mut">L’hôte peut relancer une partie.</span>`), btn('Tableau des scores', () => { CD.pop = 'score'; cdRender(); })); return; }
-    act.append($('div', 'panel', `<b>${top === (B && v.n === 4 ? CD.me % 2 : CD.me) ? 'Victoire !' : esc(win) + ' gagne la partie.'}</b>`), btn('Rejouer', () => CD.onl ? olCardsEnd() : cdStart(v.game), 'on'), btn('Tableau des scores', () => { CD.pop = 'score'; cdRender(); }));
+    if (CD.onl && !CD.onl.host) { act.append($('div', 'panel', `<b>${top === (B && v.n === 4 ? CD.me % 2 : CD.me) ? 'Victoire !' : esc(win) + ' gagne la partie.'}</b><span class="mut">L’hôte peut relancer une partie.</span>`), xpBox(CD.xp), btn('Tableau des scores', () => { CD.pop = 'score'; cdRender(); })); return; }
+    act.append($('div', 'panel', `<b>${top === (B && v.n === 4 ? CD.me % 2 : CD.me) ? 'Victoire !' : esc(win) + ' gagne la partie.'}</b>`), xpBox(CD.xp), btn('Rejouer', () => CD.onl ? olCardsEnd() : cdStart(v.game), 'on'), btn('Tableau des scores', () => { CD.pop = 'score'; cdRender(); }));
   } else act.append(btn('Donne suivante', () => { if (CD.onl) return olCardsNext(); CG.nextDeal(CD.g); CD.sel = []; cdStep(); }, 'on'), btn('Tableau des scores', () => { CD.pop = 'score'; cdRender(); }));
 }
 function cdPop(v) {
@@ -4808,8 +4829,9 @@ const scV = () => SC.onl && !SC.onl.host ? SC.vw : SC.g ? SOC[SC.id].view(SC.g, 
 function scQuit() { const on = SC.onl, id = SC.id; if (on) { clearTimeout(SC.tm); if (on.host) olSend('bx', { round: on.round }); SC.onl = null; SC.g = SC.vw = null; return olLobby(); } scStop(); scSetup(id); }
 /* compte une victoire ou une partie, une seule fois */
 function scCount(v) {
-  const D = SOC[SC.id], end = v.over || v.phase === 'end'; if (!end) { SC.cnt = null; return; } if (SC.cnt) return; SC.cnt = 1; const w = D.won(v, SC.me); pfCount('soc', SC.id, w);
+  const D = SOC[SC.id], end = v.over || v.phase === 'end' && !!SCD[SC.id].lv; if (!end) { SC.cnt = null; SC.xp = null; return; } if (SC.cnt) return; SC.cnt = 1; const w = D.won(v, SC.me); pfCount('soc', SC.id, w);
   if (w && scMis(SC.id)) { const S = scSet(SC.id); S.best = Math.max(pn(S.best), v.m + 1); S.m = Math.min(scMis(SC.id) - 1, v.m + 1); save(); }
+  SC.xp = xpWin();
 }
 function scDraw() {
   const v = scV(); if (!v) return; const D = SCD[SC.id]; NAV = SC.nav; cur = SC.onl ? { on: true, soc: true } : null; theme('queens'); const old = app.querySelector('.sct'), sy = old ? old.scrollTop : 0; app.innerHTML = ''; app.classList.add('play'); scCount(v);
@@ -4820,7 +4842,7 @@ const scPl = (v, extra) => { const r = $('div', 'scpl'); rangeN(v.n).forEach(s =
 const scMsg = t => $('div', 'scm', t);
 const scCd = (n, bg, sym, o = {}) => { const b = $('button', 'scc' + (o.cls ? ' ' + o.cls : '') + (o.sel ? ' sel' : '') + (o.off === 1 || o.off === true ? ' off' : o.off ? ' wt' : ''), `<b>${n}</b>${sym ? `<i>${sym}</i>` : ''}`); b.type = 'button'; b.style.setProperty('--c', bg); if (o.fn) b.onclick = o.fn; else b.disabled = true; return b; };
 const scHand = (l, n) => { const h = $('div', 'sch'); h.style.setProperty('--n', Math.max(5, n || l.length)); h.append(...l); return h; };
-const scEnd = (win, t, btns) => { const p = $('div', 'scend ' + (win ? 'w' : 'l'), `<b>${win ? 'Victoire !' : 'Perdu'}</b><span>${t}</span>`), r = $('div', 'row s'); r.append(...btns); p.append(r); return p; };
+const scEnd = (win, t, btns) => { const p = $('div', 'scend ' + (win ? 'w' : 'l'), `<b>${win ? 'Victoire !' : 'Perdu'}</b><span>${t}</span>`), r = $('div', 'row s'); r.append(...btns); p.append(xpBox(SC.xp), r); return p; };
 const scAgain = () => SC.onl ? (SC.onl.host ? [btn('Rejouer', () => scRelaunch(), 'on'), btn('Salon', scQuit)] : [btn('Salon', scQuit)]) : [btn('Rejouer', () => { const g = SC.g, S = scSet(SC.id); scPlay(SC.id, SOC[SC.id].init({ n: g.n, sp: S.sp, m: g.m, o: g.o }), SC.lv); }, 'on'), btn('Réglages', () => { const id = SC.id; scStop(); scSetup(id); })];
 const scNext = v => SC.onl && !SC.onl.host ? [btn(v.ok ? 'Suivant' : 'Réessayer', () => scAct({ t: 'next' }), 'on')] : [btn(v.ok ? 'Suivant' : 'Réessayer', () => scAct({ t: 'next' }), 'on'), btn(SC.onl ? 'Salon' : 'Quitter', scQuit)];
 const CW = [['#ff4f86', '●'], ['#2f8bff', '◆'], ['#14b083', '■'], ['#f2a516', '▲'], ['#232850', '✦']];
@@ -5348,7 +5370,7 @@ function escSync() { const s = {}; ['up', 'gone', 'fl', 't', 'errs', 'hints', 'p
 function escStateOn(m) {
   if (!EC || !EC.co || m.round !== EC.co.round || m.seq <= (EC.co.rs || 0)) return; EC.co.rs = m.seq; const fin = EC.done && EC.shown; if (!OL.host) Object.assign(EC, m.s); if (OL.view !== 'game') return;
   EC.sel = EC.sel.filter(n => EC.up.includes(n)); escClose(1); const n = EC.mine; EC.mine = null; escDraw(EC.note); EC.last = Date.now();
-  if (EC.done && !fin) { EC.shown = true; clearInterval(SC.iv); escClose(); const S = escS(), id = ESC[EC.i].id; if (!S.best[id] || EC.T < S.best[id]) S.best[id] = EC.T; pfCount('soc', 'esc', escLeft() >= 0); const c = ESC[EC.i].c[99]; return escPop(p => p.append($('div', 'esart', ESA[c.art]), $('b', '', c.t), $('p', '', c.x), $('p', 'mut', `Temps : ${mmss(EC.T)} (pénalités comprises) · ${EC.errs} erreur${EC.errs > 1 ? 's' : ''} · ${EC.hints} indice${EC.hints > 1 ? 's' : ''}`)), 'Fermer'); }
+  if (EC.done && !fin) { EC.shown = true; clearInterval(SC.iv); escClose(); const S = escS(), id = ESC[EC.i].id; if (!S.best[id] || EC.T < S.best[id]) S.best[id] = EC.T; pfCount('soc', 'esc', escLeft() >= 0); const xw = xpWin(), c = ESC[EC.i].c[99]; return escPop(p => p.append($('div', 'esart', ESA[c.art]), $('b', '', c.t), $('p', '', c.x), $('p', 'mut', `Temps : ${mmss(EC.T)} (pénalités comprises) · ${EC.errs} erreur${EC.errs > 1 ? 's' : ''} · ${EC.hints} indice${EC.hints > 1 ? 's' : ''}`), xpBox(xw)), 'Fermer'); }
   if (n && EC.up.includes(n) && escSees(ESC[EC.i].c[n])) escSee(n);
 }
 function escCoOn(m) {
@@ -5360,7 +5382,7 @@ function escCoLaunch() { const S = OL.sel.sc, hum = SOC_sh(Object.values(olPlaye
 function escGo(n, rm) {
   if (EC.co) return escOp({ k: 'go', n, rm }); if (rm) { EC.up = EC.up.filter(x => x !== rm); EC.gone.push(rm); }
   escAdd(n); EC.sel = []; const c = ESC[EC.i].c[n];
-  if (c.k === 'f') { EC.done = true; clearInterval(SC.iv); const S = escS(), id = ESC[EC.i].id, T = EC.t + EC.pen * 60000, ok = escLeft() >= 0; if (!S.best[id] || T < S.best[id]) S.best[id] = T; pfCount('soc', 'esc', ok); escSave(); escDraw(); if (EC.on) return olDone({ t: T, errs: 0, hints: 0 }); return escPop(p => { p.append($('div', 'esart', ESA[c.art]), $('b', '', c.t), $('p', '', c.x), $('p', 'mut', `Temps : ${mmss(T)} (pénalités comprises) · ${EC.errs} erreur${EC.errs > 1 ? 's' : ''} · ${EC.hints} indice${EC.hints > 1 ? 's' : ''}` + (ok ? '' : ' · temps dépassé'))); }, 'Terminer', escMenu); }
+  if (c.k === 'f') { EC.done = true; clearInterval(SC.iv); const S = escS(), id = ESC[EC.i].id, T = EC.t + EC.pen * 60000, ok = escLeft() >= 0; if (!S.best[id] || T < S.best[id]) S.best[id] = T; pfCount('soc', 'esc', ok); escSave(); escDraw(); if (EC.on) return olDone({ t: T, errs: 0, hints: 0 }); const xw = xpWin(); return escPop(p => { p.append($('div', 'esart', ESA[c.art]), $('b', '', c.t), $('p', '', c.x), $('p', 'mut', `Temps : ${mmss(T)} (pénalités comprises) · ${EC.errs} erreur${EC.errs > 1 ? 's' : ''} · ${EC.hints} indice${EC.hints > 1 ? 's' : ''}` + (ok ? '' : ' · temps dépassé')), xpBox(xw)); }, 'Terminer', escMenu); }
   escSave(); escDraw(); escSee(n);
 }
 function escBad(t) { if (EC.co) return escOp({ k: 'bad', t }); EC.errs++; EC.pen++; EC.sel = []; escSave(); escDraw(t + ' Une minute de pénalité.'); }
@@ -5452,7 +5474,7 @@ function dmTap(q) {
   const c = cur, G = SOC.dames; if (c.done || c.busy) return; const all = c.id === 'rafle', M = G.gen(c.b, c.s, all), w = c.L[c.i]; let m = null; c.msg = '';
   if (all) { if (M.some(z => z.f === q)) { c.U.sel = c.U.sel === q ? null : q; c.U.path = [q]; return dmRender(); } m = M.filter(z => z.f === c.U.sel && z.t === q).sort((a, b) => b.x.length - a.x.length)[0]; } else m = dmPick(M, c.U, q); if (!m) return dmRender(); c.U = {};
   if (m.f !== w[0] || m.t !== w[1]) { c.errs++; c.stage = 0; c.msg = all ? `Cette prise ne ramasse que ${m.x.length} pièce${m.x.length > 1 ? 's' : ''}. Il existe mieux.` : 'Ce n’est pas le bon coup. Cherche ce que l’adversaire serait obligé de prendre.'; return dmRender(); }
-  c.b = G.play(c.b, m); c.la = m; c.i++; c.stage = 0; if (c.i >= c.L.length) { c.done = true; xMark('dm', c.id, c.xi); if (c.les) lsCount(c.les, !c.errs && !c.hints); return dmRender(); } c.busy = true; dmRender();
+  c.b = G.play(c.b, m); c.la = m; c.i++; c.stage = 0; if (c.i >= c.L.length) { c.done = true; xMark('dm', c.id, c.xi); if (c.les) lsCount(c.les, !c.errs && !c.hints); c._xp = c._xp || xpWin(); return dmRender(); } c.busy = true; dmRender();
   setTimeout(() => { if (cur !== c) return; const r = c.L[c.i], z = G.gen(c.b, 1 - c.s).find(x => x.f === r[0] && x.t === r[1]); if (z) { c.b = G.play(c.b, z); c.la = z; } c.i++; c.busy = false; c.msg = 'Bien ! L’adversaire a joué. Continue.'; dmRender(); }, 750);
 }
 function dmRender() {
@@ -5460,7 +5482,7 @@ function dmRender() {
   const head = $('header'); head.append(btn('‹ Dames', back), $('h2', '', C[0]), btn('Méthode', dmHelp, 'on')); const chips = $('div', 'chips'); chips.append($('span', 'chip', (c.s ? '● Noirs' : '○ Blancs') + ' au trait'), $('span', 'chip', '✗ ' + c.errs), $('span', 'chip', '💡 ' + c.hints), $('span', 'chip', c.les ? `Exercice ${c.les.i + 1}/${c.les.l.length}` : `Coup ${Math.min((c.i >> 1) + 1, (c.L.length + 1) >> 1)}/${(c.L.length + 1) >> 1}`));
   const all = c.id === 'rafle', M = c.done || c.busy ? [] : G.gen(c.b, c.s, all), w = c.L[c.i], wrap = $('div', 'gob dmb'); wrap.innerHTML = dmSvg({ b: c.b, fl: c.s === 1, sel: c.U.sel, path: c.U.path, la: c.la, mv: all ? (c.U.sel == null ? [] : [...new Set(M.filter(m => m.f === c.U.sel).map(m => m.t))]) : dmDots(M, c.U), hint: !w || c.done || c.busy ? [] : c.stage > 1 ? w : c.stage ? [w[0]] : [], num: store.dmNum });
   wrap.onclick = e => { const r = wrap.getBoundingClientRect(), u = r.width / 10; let x = Math.floor((e.clientX - r.left) / u), y = Math.floor((e.clientY - r.top) / u); if (c.s === 1) { x = 9 - x; y = 9 - y; } if (x < 0 || y < 0 || x > 9 || y > 9 || (x + y) % 2 === 0) return; dmTap(y * 5 + (x >> 1)); };
-  const msg = $('div', 'msgbar' + (c.done ? ' win' : '')); msg.setAttribute('role', 'status'); msg.textContent = c.done ? 'Bien joué ! ' + C[1] : c.msg || (c.busy ? 'L’adversaire répond…' : C[2]); app.append(head, chips, wrap, msg);
+  const msg = $('div', 'msgbar' + (c.done ? ' win' : '')); msg.setAttribute('role', 'status'); msg.textContent = c.done ? 'Bien joué ! ' + C[1] : c.msg || (c.busy ? 'L’adversaire répond…' : C[2]); app.append(head, chips, wrap, msg); if (c.done) app.append(xpBox(c._xp, true));
   const r = $('div', 'row s'), nx = () => c.les ? (c.done || lsCount(c.les, false), lsNext()) : xDmStart(c.id); if (c.done) r.append(btn('Revoir', () => { c.b = c.b0; c.i = 0; c.la = null; c.done = false; c.U = {}; c.msg = ''; c.errs = Math.max(1, c.errs); dmRender(); })); else r.append(btn('Indice', () => { if (c.busy) return; c.hints++; c.stage = Math.min(2, c.stage + 1); c.msg = c.stage === 1 ? 'La pièce à jouer est entourée.' : 'Joue de la case entourée à l’autre.'; dmRender(); }, 'on'), btn('Effacer', () => { c.b = c.b0; c.i = 0; c.la = null; c.U = {}; c.msg = ''; c.busy = false; cur = { ...c }; dmRender(); })); r.append(btn(store.dmNum ? 'N° ✓' : 'N°', () => { store.dmNum = !store.dmNum; save(); dmRender(); }), btn(c.done ? (c.les && c.les.i === c.les.l.length - 1 ? 'Terminer' : 'Suivant') : 'Passer', nx, c.done ? 'on' : '')); app.append(r);
 }
 const dmFig = o => { const w = $('div', 'gob mini dmb'); w.innerHTML = dmSvg(o); return w; };
@@ -5815,7 +5837,7 @@ function dtRecap() {
     card.innerHTML = `<div class="dtcn">${i === DT.win ? '🏆 ' : ''}${esc(DT.names[i])}<small>${k + 1}/${order.length}</small></div><table class="cgtab">${rows.map(r => `<tr><td>${esc(r[0])}</td><td><b>${esc(String(r[1]))}</b></td></tr>`).join('')}</table>`;
     sc.append(card);
   });
-  c.append(sc, btn('Fermer', close, 'on')); ov.append(c); app.append(ov);
+  c.append(sc, xpBox(DT._xp), btn('Fermer', close, 'on')); ov.append(c); app.append(ov);
 }
 function dtDone() { dtSet().G = DT; save(); dtRender(); }
 function dtSkip() { if (!DT || DT.over) return; const i = DT.turn, p = DT.P[i], M = DTM[DT.mode]; DT.stack.push(dtSnap()); if (p.fresh) { p.vis = []; p.fresh = false; p.hits = []; p.bust = false; M.vstart && M.vstart(p, i); } p.darts += 3 - p.vis.length; dtMult = 1; dtVisitEnd(i); dtDone(); }
@@ -5843,9 +5865,9 @@ function dtRender(note) {
   const msg = DT.over ? '' : (note || DT.msg || `${esc(DT.names[DT.turn])} : fléchette ${Math.min(3, DT.P[DT.turn].fresh ? 1 : DT.P[DT.turn].vis.length + 1)}/3`); if (msg) app.append($('div', 'cgmsg', msg));
   const spacer = $('div'); spacer.style.flex = '1'; app.append(spacer);
   if (DT.over) {
-    if (!DT.cn) { DT.cn = 1; pfCount('ct', 'flechettes'); }
+    if (!DT.cn) { DT.cn = 1; pfCount('ct', 'flechettes'); DT._xp = xpWin(); }
     const order = DT.P.map((p, i) => i).sort((a, b) => M.lowScore ? DT.P[a].sc - DT.P[b].sc : 0);
-    const pn = $('div', 'panel'); pn.innerHTML = `<b style="font:700 20px var(--fd)">🎯 ${DT.win >= 0 ? esc(DT.names[DT.win]) + ' gagne !' : 'Égalité !'}</b>` + (DT.P.length > 1 && M.fmt ? '<div class="mut">' + DT.P.map((p, i) => esc(DT.names[i]) + ' : ' + M.fmt(p, i)).join(' · ') + '</div>' : '');
+    const pn = $('div', 'panel'); pn.innerHTML = `<b style="font:700 20px var(--fd)">🎯 ${DT.win >= 0 ? esc(DT.names[DT.win]) + ' gagne !' : 'Égalité !'}</b>` + (DT.P.length > 1 && M.fmt ? '<div class="mut">' + DT.P.map((p, i) => esc(DT.names[i]) + ' : ' + M.fmt(p, i)).join(' · ') + '</div>' : ''); pn.append(xpBox(DT._xp));
     const r = $('div', 'row'); r.append(btn('📊 Stats', dtRecap), btn('Annuler la dernière', dtUndo), btn('Revanche', () => dtNew(dtSet()), 'on'), btn('Menu', () => { DT = null; dtMenu(); })); app.append(pn, r);
     if (DT.rc !== 1) { DT.rc = 1; dtRecap(); }
     return;
@@ -5938,7 +5960,7 @@ function mfType(ch) {
 function mfBack() { if (!MF || MF.done) return; const i = MF.sel; if (MF.inp[i]) { mfType(''); MF.sel = i; mfRender(); return; } const cells = mfSlot(i, MF.dir); if (cells) { const k = cells.indexOf(i); if (k > 0) { MF.sel = cells[k - 1]; MF.inp[MF.sel] = ''; MF.bad = MF.bad.filter(x => x !== MF.sel); } } mfSave(); mfRender(); }
 function mfElapsed() { return MF.el + (MF.done ? 0 : Date.now() - MF.t0); }
 function mfSave() { MF.el = mfElapsed(); MF.t0 = Date.now(); if (MF.on) { olProg(); return; } mfStore().G = MF; save(); }
-function mfCheckDone() { if (MF.sol.split('').every((c, i) => c === '#' || MF.inp[i] === c)) { MF.done = true; MF.el = MF.el + Date.now() - MF.t0; if (!MF.on) { const S = mfStore(), k = MF.th + MF.lv; S.wins[k] = (S.wins[k] || 0) + 1; if (!S.best[k] || MF.el < S.best[k]) S.best[k] = MF.el; } MF.pop = MF.on ? false : 'recap'; MF.sel = -1; clearInterval(mfTimer); if (MF.on) olDone({ t: MF.el, errs: MF.chk, hints: MF.hints }); } }
+function mfCheckDone() { if (MF.sol.split('').every((c, i) => c === '#' || MF.inp[i] === c)) { MF.done = true; MF.el = MF.el + Date.now() - MF.t0; if (!MF.on) { const S = mfStore(), k = MF.th + MF.lv; S.wins[k] = (S.wins[k] || 0) + 1; if (!S.best[k] || MF.el < S.best[k]) S.best[k] = MF.el; MF._xp = xpWin(); } MF.pop = MF.on ? false : 'recap'; MF.sel = -1; clearInterval(mfTimer); if (MF.on) olDone({ t: MF.el, errs: MF.chk, hints: MF.hints }); } }
 function mfHint(all) {
   if (!MF || MF.done || MF.sel < 0) return; const cells = all ? (mfSlot(MF.sel, MF.dir) || [MF.sel]) : [MF.sel]; cells.forEach(i => { if (MF.inp[i] !== MF.sol[i]) { MF.inp[i] = MF.sol[i]; MF.hints++; } MF.bad = MF.bad.filter(x => x !== i); });
   mfCheckDone(); mfSave(); mfRender();
@@ -6005,7 +6027,7 @@ function mfPop(slot, cl) {
   } else if (MF.pop === 'recap') {
     const w = mfWords(), tot = MF.sol.split('').filter(c => c !== '#').length;
     card.innerHTML = `<b style="font:700 20px var(--fd)">🎉 Grille terminée</b><div class="mfst"><div><b>${mmss(MF.el)}</b><span>Temps</span></div><div><b>${MF.hints}</b><span>Aides</span></div><div><b>${MF.chk}</b><span>Vérifications</span></div><div><b>${w.length}</b><span>Mots</span></div><div><b>${tot}</b><span>Lettres</span></div><div><b>${N2(MF)}</b><span>Grille</span></div></div><p class="mut">Thème : ${esc(mfThemeName(MF.th))} · ${esc(MF_NAMES[MF.lv])}</p><div class="mfwl">${w.map(x => `<div><b>${esc(mfShow(x.w, MF.th))}</b><span>${x.d === 'r' ? '→' : '↓'} ${esc(x.c)}</span></div>`).join('')}</div>`;
-    const r = $('div', 'row'); r.append(btn('Nouvelle grille', () => mfStart(MF.th, MF.lv), 'on'), btn('Menu', () => { MF = null; mfMenu(); })); card.append(r);
+    card.querySelector('.mfst').after(xpBox(MF._xp)); const r = $('div', 'row'); r.append(btn('Nouvelle grille', () => mfStart(MF.th, MF.lv), 'on'), btn('Menu', () => { MF = null; mfMenu(); })); card.append(r);
   } else { MF.pop = false; return; }
   ov.append(card); app.append(ov);
 }
@@ -6161,14 +6183,14 @@ function qzPause(at) {
 function qzEnd() {
   clearInterval(qzT); clearTimeout(qzNext); QZ.done = true; const N = QZ.q.length, tm = QZ.tm = Date.now() - QZ.t0 - QZ.pz;
   if (QZ.on) olDone({ t: tm, errs: N - QZ.ok, hints: 0, q: QZ.pts, ok: QZ.ok, n: N });
-  else { const S = store.quiz || (store.quiz = { cfg: qzDef(), played: 0, ok: 0, tot: 0 }); if (S.win == null) S.win = pn(S.played); S.played++; if (QZ.ok * 2 >= N) S.win++; S.ok += QZ.ok; S.tot += N; S.top = (S.top || []).concat([{ d: Date.now(), n: N, p: QZ.pts, cp: QZ.cp }]).slice(-40); S.img = pn(S.img) + QZ.q.filter((x, i) => x.im && QZ.ans[i] && QZ.ans[i].good).length; save(); }
+  else { const S = store.quiz || (store.quiz = { cfg: qzDef(), played: 0, ok: 0, tot: 0 }); if (S.win == null) S.win = pn(S.played); S.played++; if (QZ.ok * 2 >= N) S.win++; S.ok += QZ.ok; S.tot += N; S.top = (S.top || []).concat([{ d: Date.now(), n: N, p: QZ.pts, cp: QZ.cp }]).slice(-40); S.img = pn(S.img) + QZ.q.filter((x, i) => x.im && QZ.ans[i] && QZ.ans[i].good).length; QZ._xp = xpWin(); save(); }
   qzRecap();
 }
 function qzRecap() {
   const N = QZ.q.length; NAV = QZ.on ? [['En ligne', olHome], ['Salon ' + OL.code, olLobby], ['Récap', null]] : [['Quiz', qzMenu], ['Récap', null]]; app.innerHTML = '';
   const head = $('header'); head.append(btn(QZ.on ? '‹ Salon' : '‹ Quiz', () => { const on = QZ.on; QZ = null; cur = null; if (on) olLobby(); else qzMenu(); }), $('h2', '', 'Récap du quiz'));
   const box = $('div'); box.style.cssText = 'overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:8px';
-  const sc = $('div', 'panel'); sc.style.cssText = 'text-align:center;padding:16px'; sc.innerHTML = `<div style="font-size:34px;font-weight:800">${QZ.pts} pts</div><div>${QZ.ok} / ${N} bonnes réponses · ${Math.round(100 * QZ.ok / N)} %</div><div class="mut">Durée : ${mmss(QZ.tm)}</div>`; box.append(sc);
+  const sc = $('div', 'panel'); sc.style.cssText = 'text-align:center;padding:16px'; sc.innerHTML = `<div style="font-size:34px;font-weight:800">${QZ.pts} pts</div><div>${QZ.ok} / ${N} bonnes réponses · ${Math.round(100 * QZ.ok / N)} %</div><div class="mut">Durée : ${mmss(QZ.tm)}</div>`; box.append(sc, xpBox(QZ._xp));
   const by = {}; QZ.q.forEach((q, i) => { const e = by[q.t] || (by[q.t] = [0, 0]); e[1]++; if (QZ.ans[i] && QZ.ans[i].good) e[0]++; });
   if (Object.keys(by).length > 1) { const p = $('div', 'panel'); p.innerHTML = '<b>Par thème</b>' + Object.entries(by).map(([t, e]) => `<div>${esc(mfThemeName(t))} : ${e[0]}/${e[1]}</div>`).join(''); box.append(p); }
   const d = $('div', 'panel'); d.innerHTML = '<b>Détail des questions</b>' + QZ.q.map((q, i) => { const a = QZ.ans[i] || { k: -1, good: false }; return `<div style="margin-top:8px"><span>${a.good ? '✓' : '✗'}</span> ${esc(q.c)}<br><b>${esc(q.a)}</b>${a.good ? '' : a.k < 0 ? ' <span class="mut">(temps écoulé)</span>' : ` <span class="mut">(ta réponse : ${esc(q.o[a.k])})</span>`}</div>`; }).join(''); QZ.q.forEach((q, i) => { if (q.im) d.children[i + 1].prepend(qzPic(q, true)); }); box.append(d); if (QZ.q.some(q => q.im && q.im[0] === 's')) box.append($('p', 'mut', 'Dessins : Twemoji (CC BY 4.0), game-icons.net (CC BY 3.0), flag-icons (MIT), Natural Earth.'));
@@ -6281,7 +6303,7 @@ function ctSetup(k, s) {
   for (let i = 0; i < nn; i++) { const e = $('input', 'inp'); e.value = s.names[i] || ''; e.placeholder = (k === 'belote' || k === 'coinche' ? 'Équipe ' : 'Joueur ') + (i + 1); ins.push(e); box.append(e); }
   if (k === 'belote' || k === 'coinche') ctSeg(box, 'Score à atteindre', (k === 'belote' ? [501, 701, 1000, 1500] : [1000, 2000, 3000]).map(n => [n, String(n)]), () => s.target, v => { ctRd(ins, s); s.target = v; ctSetup(k, s); });
   if (k === 'yams') ctYCfg(box, s, () => { ctRd(ins, s); ctSetup(k, s); });
-  const go = btn('Commencer', () => { ctRd(ins, s); const names = Array.from({ length: nn }, (_, i) => (s.names[i] || '').trim() || (k === 'belote' || k === 'coinche' ? ['Nous', 'Eux'][i] : 'Joueur ' + (i + 1))); ctS()[k] = k === 'yams' ? { names, cfg: s.cfg, sc: names.map(() => ({})) } : { names, target: s.target || 0, deals: [], res: 0 }; pfCount('ct', k); ctBoard(k); }, 'on');
+  const go = btn('Commencer', () => { ctRd(ins, s); const names = Array.from({ length: nn }, (_, i) => (s.names[i] || '').trim() || (k === 'belote' || k === 'coinche' ? ['Nous', 'Eux'][i] : 'Joueur ' + (i + 1))); ctS()[k] = k === 'yams' ? { names, cfg: s.cfg, sc: names.map(() => ({})) } : { names, target: s.target || 0, deals: [], res: 0 }; pfCount('ct', k); xpSync(); ctBoard(k); }, 'on');
   app.append(head, box, go);
 }
 const ctRd = (ins, s) => { s.names = ins.map(e => e.value); };
@@ -6484,11 +6506,12 @@ function folder(id) {
   box.append(ban, t); app.append(head, box);
 }
 function menu() {
+  xpSync();
   clearInterval(qzT); clearTimeout(qzNext); QZ = null; olFloatOff(); OL.duel = null; OL.next = null;
   if (cur && cur.G && cur.G.p) save();
   NAV = []; cur = null; theme('queens'); app.innerHTML = ''; app.classList.remove('enq', 'play');
   const c = olCalc(), lv = c.level, base = 30 * (lv - 1) * (lv - 1), nx = 30 * lv * lv, me = (OL.user && !OL.user.is_anonymous && OL.pseudo) || store.olPseudo || '', h = new Date().getHours();
-  const top = $('div', 'mtop'); top.innerHTML = `<span class="mico"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="ci-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b3ff2"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><linearGradient id="ci-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#e8893a"/></linearGradient><linearGradient id="ci-wd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#d9752c"/></linearGradient><linearGradient id="ci-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2140"/><stop offset="1" stop-color="#2c1230"/></linearGradient><linearGradient id="ci-pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient><filter id="ci-s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#2a0540" flood-opacity=".45"/></filter></defs><rect width="512" height="512" fill="url(#ci-bg)"/><circle cx="256" cy="200" r="230" fill="#fff" opacity=".09"/><g filter="url(#ci-s)"><path d="M120 424h40v28a12 12 0 0 1-12 12h-16a12 12 0 0 1-12-12zM352 424h40v28a12 12 0 0 1-12 12h-16a12 12 0 0 1-12-12z" fill="#b85f22"/><path d="M112 92q144-66 288 0z" fill="url(#ci-wd)"/><rect x="84" y="84" width="344" height="32" rx="14" fill="url(#ci-wd)"/><rect x="98" y="104" width="316" height="330" rx="20" fill="url(#ci-wd2)"/></g><g><rect x="122" y="128" width="268" height="134" rx="10" fill="url(#ci-in)"/><rect x="122" y="284" width="268" height="128" rx="10" fill="url(#ci-in)"/></g><g transform="translate(188 262)"><path d="M-48 0c0-14 12-20 20-30 12-16 14-34 14-46h28c0 12 2 30 14 46 8 10 20 16 20 30z" fill="url(#ci-pw)"/><rect x="-24" y="-82" width="48" height="13" rx="6.500" fill="#ff9f1c"/><circle cy="-98" r="26" fill="url(#ci-pw)"/><circle cx="-9" cy="-107" r="7" fill="#fff" opacity=".8"/></g><g transform="translate(310 212) rotate(9)"><rect x="-47" y="-47" width="94" height="94" rx="22" fill="#fff"/><g fill="#ff3d74"><circle cx="-23" cy="-23" r="10.500"/><circle cx="23" cy="-23" r="10.500"/><circle r="10.500"/><circle cx="-23" cy="23" r="10.500"/><circle cx="23" cy="23" r="10.500"/></g></g><g transform="translate(136 304)"><rect width="34" height="108" rx="9" fill="#2f8bff"/><rect width="34" height="22" rx="9" fill="#fff" opacity=".22"/></g><g transform="translate(174 318)"><rect width="30" height="94" rx="9" fill="#19c29a"/><rect width="30" height="19" rx="9" fill="#fff" opacity=".22"/></g><g transform="translate(208 298)"><rect width="38" height="114" rx="9" fill="#ff4f86"/><rect width="38" height="23" rx="9" fill="#fff" opacity=".22"/><path d="M0 46C-62 4-54-48-24-48-10-48-2-38 0-28 2-38 10-48 24-48 54-48 62 4 0 46z" transform="translate(19 58) scale(.27)" fill="#fff"/></g><g transform="translate(322 412)"><rect x="-62" y="-36" width="124" height="36" rx="9" fill="#8a5cff"/><rect x="-54" y="-70" width="108" height="34" rx="9" fill="#ffc22e"/><g fill="#fff"><rect x="-14" y="-26" width="28" height="15" rx="4" opacity=".9"/><rect x="-14" y="-60" width="28" height="15" rx="4" opacity=".95"/></g></g><rect x="98" y="262" width="316" height="22" fill="#ffd08a"/><rect x="98" y="278" width="316" height="6" fill="#c96a28" opacity=".6"/></svg></span><div><h1>Clemludia <small>v63</small></h1><p>${h < 5 || h > 17 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + esc(me) : ''}, on joue à quoi ?</p></div>`; top.append(palBtn(), thBtn());
+  const top = $('div', 'mtop'); top.innerHTML = `<span class="mico"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="ci-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b3ff2"/><stop offset="1" stop-color="#ff4f8b"/></linearGradient><linearGradient id="ci-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#e8893a"/></linearGradient><linearGradient id="ci-wd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#d9752c"/></linearGradient><linearGradient id="ci-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2140"/><stop offset="1" stop-color="#2c1230"/></linearGradient><linearGradient id="ci-pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient><filter id="ci-s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#2a0540" flood-opacity=".45"/></filter></defs><rect width="512" height="512" fill="url(#ci-bg)"/><circle cx="256" cy="200" r="230" fill="#fff" opacity=".09"/><g filter="url(#ci-s)"><path d="M120 424h40v28a12 12 0 0 1-12 12h-16a12 12 0 0 1-12-12zM352 424h40v28a12 12 0 0 1-12 12h-16a12 12 0 0 1-12-12z" fill="#b85f22"/><path d="M112 92q144-66 288 0z" fill="url(#ci-wd)"/><rect x="84" y="84" width="344" height="32" rx="14" fill="url(#ci-wd)"/><rect x="98" y="104" width="316" height="330" rx="20" fill="url(#ci-wd2)"/></g><g><rect x="122" y="128" width="268" height="134" rx="10" fill="url(#ci-in)"/><rect x="122" y="284" width="268" height="128" rx="10" fill="url(#ci-in)"/></g><g transform="translate(188 262)"><path d="M-48 0c0-14 12-20 20-30 12-16 14-34 14-46h28c0 12 2 30 14 46 8 10 20 16 20 30z" fill="url(#ci-pw)"/><rect x="-24" y="-82" width="48" height="13" rx="6.500" fill="#ff9f1c"/><circle cy="-98" r="26" fill="url(#ci-pw)"/><circle cx="-9" cy="-107" r="7" fill="#fff" opacity=".8"/></g><g transform="translate(310 212) rotate(9)"><rect x="-47" y="-47" width="94" height="94" rx="22" fill="#fff"/><g fill="#ff3d74"><circle cx="-23" cy="-23" r="10.500"/><circle cx="23" cy="-23" r="10.500"/><circle r="10.500"/><circle cx="-23" cy="23" r="10.500"/><circle cx="23" cy="23" r="10.500"/></g></g><g transform="translate(136 304)"><rect width="34" height="108" rx="9" fill="#2f8bff"/><rect width="34" height="22" rx="9" fill="#fff" opacity=".22"/></g><g transform="translate(174 318)"><rect width="30" height="94" rx="9" fill="#19c29a"/><rect width="30" height="19" rx="9" fill="#fff" opacity=".22"/></g><g transform="translate(208 298)"><rect width="38" height="114" rx="9" fill="#ff4f86"/><rect width="38" height="23" rx="9" fill="#fff" opacity=".22"/><path d="M0 46C-62 4-54-48-24-48-10-48-2-38 0-28 2-38 10-48 24-48 54-48 62 4 0 46z" transform="translate(19 58) scale(.27)" fill="#fff"/></g><g transform="translate(322 412)"><rect x="-62" y="-36" width="124" height="36" rx="9" fill="#8a5cff"/><rect x="-54" y="-70" width="108" height="34" rx="9" fill="#ffc22e"/><g fill="#fff"><rect x="-14" y="-26" width="28" height="15" rx="4" opacity=".9"/><rect x="-14" y="-60" width="28" height="15" rx="4" opacity=".95"/></g></g><rect x="98" y="262" width="316" height="22" fill="#ffd08a"/><rect x="98" y="278" width="316" height="6" fill="#c96a28" opacity=".6"/></svg></span><div><h1>Clemludia <small>v64</small></h1><p>${h < 5 || h > 17 ? 'Bonsoir' : 'Bonjour'}${me ? ' ' + esc(me) : ''}, on joue à quoi ?</p></div>`; top.append(palBtn(), thBtn());
   const g = $('div', 'fgrid'), fc = (cls, f, small, fn) => { const b = btn(`<span class="fart">${ART[f.id]}</span><span class="ftx"><b>${f.name}</b><small>${small}</small></span>`, fn, 'fcard ' + cls); const k = palC(f.c, g.children.length); b.style.setProperty('--c1', k[0]); b.style.setProperty('--c2', k[1]); g.append(b); return b; };
   fc('hero', { id: 'versus', name: 'En ligne', c: ['#ff3d71', '#8b3dff'] }, 'Versus ou Co-op', olMenu);
   const p = fc('hero', { id: 'profil', name: 'Profil', c: ['#2d6bff', '#5a2bd6'] }, 'Niveau ' + lv + ' · ' + c.xp + ' XP', pfHome); p.querySelector('.ftx').insertAdjacentHTML('beforeend', olBar(c.xp - base, nx - base));
@@ -6553,7 +6576,7 @@ function changed() {
     if (g === 'binary') return (p.given[i] >= 0 ? p.given[i] : v[i] - 1) === s;
     return (v[i] === 2) === (s === 1);
   });
-  if (win && !G.done) { G.done = true; cur.recap = !cur.on; if (!cur.on) { store.wins[g] = (store.wins[g] || 0) + 1; const wl = store.wl || (store.wl = {}); const lk = g + cur.level; wl[lk] = (wl[lk] || 0) + 1; } }
+  if (win && !G.done) { G.done = true; cur.recap = !cur.on; if (!cur.on) { store.wins[g] = (store.wins[g] || 0) + 1; const wl = store.wl || (store.wl = {}); const lk = g + cur.level; wl[lk] = (wl[lk] || 0) + 1; cur._xp = xpWin(); } }
   trackErrors();
   save(); render();
   if (cur.on) { olProg(); if (G.done) olDone(); }
@@ -7091,8 +7114,8 @@ function recapPopup() {
   const ov = $('div', 'pop'), card = $('div', 'popc'), x = btn('✕', () => { cur.recap = false; clues ? renderClues() : render(); }, 'ic');
   x.className = 'popx'; x.setAttribute('aria-label', 'Fermer');
   card.append(x, $('p', '', clues ? T.win : 'Niveau réussi ! Bravo.'));
-  const sum = $('div', 'rsum'); sum.append($('span', '', '⏱ ' + mmss(s.t)), $('span', '', '✗ ' + errCount()), $('span', '', '💡 ' + s.hints)); card.append(sum);
-  const grid = $('div', 'recap'); grid.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  const sum = $('div', 'rsum'); sum.append($('span', '', '⏱ ' + mmss(s.t)), $('span', '', '✗ ' + errCount()), $('span', '', '💡 ' + s.hints)); card.append(sum, xpBox(cur._xp));
+  const grid = $('div', 'recap'); grid.style.gridTemplateColumns = `repeat(${cols},1fr)`; grid.style.setProperty('--rr', cols * cols / n);
   for (let i = 0; i < n; i++) { const hs = s.hs[i] || 0; grid.append($('i', 'rc ' + (hs === 2 ? 'o circ' : hs === 1 ? 'y circ' : s.mis[i] ? 'y' : 'g') + (fixedAt(i) ? ' fx' : ''))); }
   card.append(grid);
   const lg = $('div', 'lg'); lg.innerHTML = '<span><i class="rc g"></i>du 1er coup</span><span><i class="rc y"></i>erreur</span><span><i class="rc y circ"></i>1er indice</span><span><i class="rc o circ"></i>2e indice</span>';
@@ -7252,7 +7275,7 @@ function guess(role) {
 }
 function reveal(i, role, msg) {
   const { G } = cur; if (G.cm) G.cm[i] = 0; G.rev[i] = role; G.order.push(i); cur.msg = msg; cur.sel = -1; cur.hint = null;
-  if (G.rev.every(Boolean) && !G.done) { G.done = true; cur.recap = !cur.on; store.wins.clues = (store.wins.clues || 0) + 1; const wl = store.wl || (store.wl = {}), lk = 'clues' + cur.level; wl[lk] = (wl[lk] || 0) + 1; }
+  if (G.rev.every(Boolean) && !G.done) { G.done = true; cur.recap = !cur.on; store.wins.clues = (store.wins.clues || 0) + 1; const wl = store.wl || (store.wl = {}), lk = 'clues' + cur.level; wl[lk] = (wl[lk] || 0) + 1; if (!cur.on) cur._xp = xpWin(); }
   if (cur.on) { olProg(); if (G.done) olDone(); }
 }
 function clueHint() {
@@ -7370,7 +7393,7 @@ function renderClues() {
   if (cur.recap && G.done) app.append(recapPopup());
 }
 
-thApply(); idbBoot().then(() => olFromLink()).then(h => { if (!h) menu(); }).then(olBoot);
+thApply(); idbBoot().then(() => { xpSync(); return olFromLink(); }).then(h => { if (!h) menu(); }).then(olBoot);
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
