@@ -1,4 +1,6 @@
-const C='grilles-ad42cc60',F=['./','index.html'],O=['manifest.json','clemludia-180.png','clemludia-192.png','clemludia-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'}))).then(()=>Promise.all(O.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0))))).then(()=>self.skipWaiting())));
+const C='grilles-f4651122',O=['manifest.json','clemludia-180.png','clemludia-192.png','clemludia-512.png'];
+/* la page reçue doit être celle de cette version : GitHub peut encore servir l'ancienne pendant quelques minutes */
+async function page(){for(const q of ['','?v=f4651122']){const r=await fetch(new Request('index.html'+q,{cache:'reload'}));if(!r.ok)continue;const t=await r.text();if(t.slice(0,3000).includes('content="f4651122"'))return()=>new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}})}throw new Error('nouvelle page pas encore en ligne')}
+self.addEventListener('install',e=>e.waitUntil(page().then(async p=>{const c=await caches.open(C);await c.put('index.html',p());await c.put('./',p());await Promise.all(O.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('grilles-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
